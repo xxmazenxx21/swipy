@@ -5,13 +5,13 @@ from typing import Any
 
 import pytest
 from sqlalchemy import delete, func, select, text
-from sqlalchemy.exc import IntegrityError, InvalidRequestError
+from sqlalchemy.exc import DBAPIError, IntegrityError, InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import Brand, BrandCategory, Product, ProductImage, ProductVariant, User
 from app.modules.brands.models import ShippingMethod
-from app.modules.products.models import Gender, MainCategory
+from app.modules.products.models import ALLOWED_SIZES, Gender, MainCategory, Size
 from app.modules.users.models import Role
 
 CATALOG = (Brand, BrandCategory, Product, ProductImage, ProductVariant)
@@ -67,8 +67,8 @@ async def add_full_catalog(db: AsyncSession) -> Product:
         [
             ProductImage(product_id=product.id, url="https://x.com/back.png", position=1),
             ProductImage(product_id=product.id, url="https://x.com/cover.png", position=0),
-            ProductVariant(product_id=product.id, size="M", color="Black", stock=3),
-            ProductVariant(product_id=product.id, size="L", color="Black"),
+            ProductVariant(product_id=product.id, size=Size.M, color="Black", stock=3),
+            ProductVariant(product_id=product.id, size=Size.L, color="Black"),
         ]
     )
     await db.commit()
@@ -140,19 +140,51 @@ async def test_invalid_prices_rejected(
 async def test_duplicate_variant_rejected(db: AsyncSession) -> None:
     product = await add_full_catalog(db)
     product_id = product.id
-    await add(db, ProductVariant(product_id=product_id, size="M", color="White"))
+    await add(db, ProductVariant(product_id=product_id, size=Size.M, color="White"))
     await assert_rejected(
         db,
-        ProductVariant(product_id=product_id, size="M", color="Black"),
+        ProductVariant(product_id=product_id, size=Size.M, color="Black"),
         "uq_product_variants_product_id_size_color",
     )
+
+
+@pytest.mark.parametrize("size", ["XXXL", "m", "47", "One Size", ""])
+async def test_invalid_size_rejected_by_database(db: AsyncSession, size: str) -> None:
+    product = await add_full_catalog(db)
+    insert = text(
+        "INSERT INTO product_variants (id, product_id, size, color) "
+        f"VALUES (gen_random_uuid(), :product_id, '{size}', 'Black')"
+    )
+    with pytest.raises(DBAPIError, match="invalid input value for enum size"):
+        await db.execute(insert, {"product_id": product.id})
+
+
+def test_allowed_sizes_cover_every_category_and_size_once() -> None:
+    assert set(ALLOWED_SIZES) == set(MainCategory)
+    assert sorted(size for sizes in ALLOWED_SIZES.values() for size in sizes) == sorted(Size)
+
+
+def test_allowed_sizes_per_category() -> None:
+    assert ALLOWED_SIZES == {
+        MainCategory.CLOTHES: {"XS", "S", "M", "L", "XL", "XXL"},
+        MainCategory.SHOES: {str(number) for number in range(32, 47)},
+        MainCategory.ACCESSORIES: {"ONE_SIZE"},
+    }
+
+
+async def test_sizes_sort_smallest_to_largest(db: AsyncSession) -> None:
+    product = await add(db, new_product(await add_category(db)))
+    for size in (Size.XL, Size.S, Size.XXL, Size.M):
+        await add(db, ProductVariant(product_id=product.id, size=size, color="Black"))
+    sizes = await db.scalars(select(ProductVariant.size).order_by(ProductVariant.size))
+    assert sizes.all() == [Size.S, Size.M, Size.XL, Size.XXL]
 
 
 async def test_negative_stock_rejected(db: AsyncSession) -> None:
     product = await add_full_catalog(db)
     await assert_rejected(
         db,
-        ProductVariant(product_id=product.id, size="S", color="Black", stock=-1),
+        ProductVariant(product_id=product.id, size=Size.S, color="Black", stock=-1),
         "stock_not_negative",
     )
 
@@ -325,7 +357,7 @@ async def test_relationships_load_only_when_asked(db: AsyncSession) -> None:
     product = user.brand.products[0]
     assert user.brand.categories == [product.category]
     assert [image.position for image in product.images] == [0, 1]
-    assert {variant.size for variant in product.variants} == {"M", "L"}
+    assert {variant.size for variant in product.variants} == {Size.M, Size.L}
 
 
 async def test_enums_store_values_not_names(db: AsyncSession) -> None:

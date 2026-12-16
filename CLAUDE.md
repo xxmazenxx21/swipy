@@ -37,6 +37,11 @@ It is built from 3 products:
 
 ## 3. Business rules already decided
 
+- **Brand onboarding** happens in two steps, on two clients:
+  1. The brand creates its account (role=brand) from the **mobile app** via `POST /auth/signup`, same as buyers. This creates only the `users` row.
+  2. The brand logs in to the **web Brand Dashboard** and completes its brand profile (name, slug, address, etc.). This creates the `brands` row.
+- **No profile, no catalog:** until the brand profile exists, the brand cannot create categories or products.
+- **Catalog management:** products and categories are managed only from the web dashboard, never from the mobile app.
 - **Multi-vendor cart:** one checkout, one payment, then the Order is split into one **SubOrder per brand**.
 - **Hybrid shipping:** each brand chooses to ship itself OR via the platform's shipping company. **Each SubOrder must know its shipping method.**
 - **Shipping fees:** if several brands in one cart ship via the platform, the buyer pays shipping **once**. Self-shipping brands are charged separately, so the buyer may receive multiple shipments.
@@ -167,7 +172,7 @@ Leave out `--password` to be prompted, which keeps it out of shell history. `--n
 ### Not built yet
 
 - Forgot password, reset password, and change password are not built yet. They will come later with OTP via an email or SMS provider (not chosen). Don't add them until asked.
-- Signing up with role=brand creates only the `users` row, not a `brands` row. The brand profile tables exist (section 9), but nothing creates profiles yet.
+- Completing the brand profile, step 2 of brand onboarding (section 3). The `brands` table exists (section 9), but no endpoint creates its rows yet. Signup creating only the `users` row is intended.
 
 ## 9. Catalog data model
 
@@ -184,7 +189,7 @@ users 1──1 brands 1──* brand_categories 1──* products 1──* produ
 | `brand_categories` | A brand's own categories. Name is unique per brand | Deleted with the brand |
 | `products` | Belongs to a brand and to one of its categories. Slug is unique per brand | Deleted with the brand. **A category that has products cannot be deleted** (`RESTRICT`) |
 | `product_images` | Image URLs ordered by `position`. 0 is the cover shown in the swipe card | Deleted with the product |
-| `product_variants` | One size × color combination. `stock` here is the inventory | Deleted with the product |
+| `product_variants` | One size × color combination, unique per product. `stock` here is the inventory | Deleted with the product |
 
 `brands.address` is the business location. `users.address` is the account's own address, used by buyers.
 
@@ -206,6 +211,17 @@ Assigning `product.category` sets only `category_id`, never `brand_id`, so alway
 - `brand_categories` belong to one brand and are named freely ("Hoodies", "Summer collection"). They organise that brand's own catalog.
 - `products.gender` (men/women/unisex) and `products.main_category` (clothes/accessories/shoes) are fixed, platform-wide enums. The swipe feed filters on these, using the `ix_products_swipe_feed` index.
 
+### Sizes and colors
+
+- `product_variants.size` is a native Postgres enum (`Size`), so the database rejects anything else. Numeric members are named `EU_32` etc. because Python names cannot start with a digit; the stored value is `"32"`.
+- `ALLOWED_SIZES` in `app/modules/products/models.py` maps each `MainCategory` to its sizes:
+  - clothes: XS, S, M, L, XL, XXL
+  - shoes: 32 to 46
+  - accessories: ONE_SIZE
+- `ORDER BY size` sorts smallest to largest, because enums sort in declaration order.
+- A new size needs a migration and an entry in `ALLOWED_SIZES`. Autogenerate does not detect new enum values.
+- Color is free text.
+
 ### Loading relationships
 
 Every relationship is `lazy="raise"`. Async SQLAlchemy cannot lazy-load, and `raise` turns a forgotten load into a clear error. `selectin` as a default was rejected because it would run extra queries on every read, such as loading a brand's whole catalog just to read its name. Ask for what each query needs:
@@ -219,6 +235,8 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 ### Rules the database does NOT enforce (the service layer must)
 
 - A product must have at least one image.
+- A variant's size must match its product's `main_category`. Check it against `ALLOWED_SIZES`, both when adding variants and when changing a product's `main_category`.
+- A brand without a `brands` row cannot create categories or products (section 3).
 - A brand's user must have role=brand.
 - Slugs must be lowercase and url-safe.
 
@@ -230,8 +248,8 @@ Endpoints for brands/categories/products are not built yet. Image upload is stil
 
 | Client | Type | Used by |
 |---|---|---|
-| Buyer app (Swipe Discovery) | Mobile app | Buyers |
-| Brand Dashboard (add products and categories, manage orders) | Web app | Brands |
+| Buyer app (Swipe Discovery) | Mobile app | Buyers. Brands use it only to sign up (section 3) |
+| Brand Dashboard (complete the brand profile, add products and categories, manage orders) | Web app | Brands |
 | Admin panel | Web app | Us |
 
 - All three use the same API under `/api/v1`.

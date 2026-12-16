@@ -38,6 +38,41 @@ class MainCategory(StrEnum):
     SHOES = "shoes"
 
 
+class Size(StrEnum):
+    """Declared smallest to largest: Postgres sorts enum columns in this order."""
+
+    XS = "XS"
+    S = "S"
+    M = "M"
+    L = "L"
+    XL = "XL"
+    XXL = "XXL"
+    EU_32 = "32"
+    EU_33 = "33"
+    EU_34 = "34"
+    EU_35 = "35"
+    EU_36 = "36"
+    EU_37 = "37"
+    EU_38 = "38"
+    EU_39 = "39"
+    EU_40 = "40"
+    EU_41 = "41"
+    EU_42 = "42"
+    EU_43 = "43"
+    EU_44 = "44"
+    EU_45 = "45"
+    EU_46 = "46"
+    ONE_SIZE = "ONE_SIZE"
+
+
+# Spans two tables, so it cannot be a CHECK constraint: the products service enforces it.
+ALLOWED_SIZES: dict[MainCategory, frozenset[Size]] = {
+    MainCategory.CLOTHES: frozenset({Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL}),
+    MainCategory.SHOES: frozenset(size for size in Size if size.name.startswith("EU_")),
+    MainCategory.ACCESSORIES: frozenset({Size.ONE_SIZE}),
+}
+
+
 class Product(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
@@ -127,8 +162,8 @@ class ProductVariant(UUIDMixin, TimestampMixin, Base):
     product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("products.id", ondelete="CASCADE"), index=True
     )
-    size: Mapped[str] = mapped_column(String(20))  # free text: S, M, 42, One Size...
-    color: Mapped[str] = mapped_column(String(50))
+    size: Mapped[Size] = mapped_column(pg_enum(Size, "size"))  # see ALLOWED_SIZES
+    color: Mapped[str] = mapped_column(String(50))  # free text
     stock: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     sku: Mapped[str | None] = mapped_column(String(64))
 
