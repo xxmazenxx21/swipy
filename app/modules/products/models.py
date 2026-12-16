@@ -39,7 +39,10 @@ class MainCategory(StrEnum):
 
 
 class Size(StrEnum):
-    """Declared smallest to largest: Postgres sorts enum columns in this order."""
+    """Declared smallest to largest: Postgres sorts enum columns in this order.
+
+    Numbers are shared: "32" is both a waist size and a shoe size.
+    """
 
     XS = "XS"
     S = "S"
@@ -47,28 +50,39 @@ class Size(StrEnum):
     L = "L"
     XL = "XL"
     XXL = "XXL"
-    EU_32 = "32"
-    EU_33 = "33"
-    EU_34 = "34"
-    EU_35 = "35"
-    EU_36 = "36"
-    EU_37 = "37"
-    EU_38 = "38"
-    EU_39 = "39"
-    EU_40 = "40"
-    EU_41 = "41"
-    EU_42 = "42"
-    EU_43 = "43"
-    EU_44 = "44"
-    EU_45 = "45"
-    EU_46 = "46"
+    N_26 = "26"
+    N_27 = "27"
+    N_28 = "28"
+    N_29 = "29"
+    N_30 = "30"
+    N_31 = "31"
+    N_32 = "32"
+    N_33 = "33"
+    N_34 = "34"
+    N_35 = "35"
+    N_36 = "36"
+    N_37 = "37"
+    N_38 = "38"
+    N_39 = "39"
+    N_40 = "40"
+    N_41 = "41"
+    N_42 = "42"
+    N_43 = "43"
+    N_44 = "44"
+    N_45 = "45"
+    N_46 = "46"
     ONE_SIZE = "ONE_SIZE"
+
+
+def _numeric_sizes(first: int, last: int) -> frozenset[Size]:
+    return frozenset(Size(str(number)) for number in range(first, last + 1))
 
 
 # Spans two tables, so it cannot be a CHECK constraint: the products service enforces it.
 ALLOWED_SIZES: dict[MainCategory, frozenset[Size]] = {
-    MainCategory.CLOTHES: frozenset({Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL}),
-    MainCategory.SHOES: frozenset(size for size in Size if size.name.startswith("EU_")),
+    MainCategory.CLOTHES: frozenset({Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL})
+    | _numeric_sizes(26, 44),  # waist sizes
+    MainCategory.SHOES: _numeric_sizes(32, 46),
     MainCategory.ACCESSORIES: frozenset({Size.ONE_SIZE}),
 }
 

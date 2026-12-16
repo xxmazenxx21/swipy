@@ -148,7 +148,7 @@ async def test_duplicate_variant_rejected(db: AsyncSession) -> None:
     )
 
 
-@pytest.mark.parametrize("size", ["XXXL", "m", "47", "One Size", ""])
+@pytest.mark.parametrize("size", ["XXXL", "m", "25", "47", "One Size", ""])
 async def test_invalid_size_rejected_by_database(db: AsyncSession, size: str) -> None:
     product = await add_full_catalog(db)
     insert = text(
@@ -159,14 +159,16 @@ async def test_invalid_size_rejected_by_database(db: AsyncSession, size: str) ->
         await db.execute(insert, {"product_id": product.id})
 
 
-def test_allowed_sizes_cover_every_category_and_size_once() -> None:
+def test_every_category_has_sizes_and_every_size_has_a_category() -> None:
     assert set(ALLOWED_SIZES) == set(MainCategory)
-    assert sorted(size for sizes in ALLOWED_SIZES.values() for size in sizes) == sorted(Size)
+    assert all(ALLOWED_SIZES.values())
+    assert frozenset().union(*ALLOWED_SIZES.values()) == set(Size)
 
 
 def test_allowed_sizes_per_category() -> None:
     assert ALLOWED_SIZES == {
-        MainCategory.CLOTHES: {"XS", "S", "M", "L", "XL", "XXL"},
+        MainCategory.CLOTHES: {"XS", "S", "M", "L", "XL", "XXL"}
+        | {str(number) for number in range(26, 45)},
         MainCategory.SHOES: {str(number) for number in range(32, 47)},
         MainCategory.ACCESSORIES: {"ONE_SIZE"},
     }
@@ -174,10 +176,10 @@ def test_allowed_sizes_per_category() -> None:
 
 async def test_sizes_sort_smallest_to_largest(db: AsyncSession) -> None:
     product = await add(db, new_product(await add_category(db)))
-    for size in (Size.XL, Size.S, Size.XXL, Size.M):
+    for size in (Size.N_32, Size.XL, Size.N_26, Size.S, Size.N_31):
         await add(db, ProductVariant(product_id=product.id, size=size, color="Black"))
     sizes = await db.scalars(select(ProductVariant.size).order_by(ProductVariant.size))
-    assert sizes.all() == [Size.S, Size.M, Size.XL, Size.XXL]
+    assert sizes.all() == [Size.S, Size.XL, Size.N_26, Size.N_31, Size.N_32]
 
 
 async def test_negative_stock_rejected(db: AsyncSession) -> None:

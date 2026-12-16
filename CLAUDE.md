@@ -39,7 +39,11 @@ It is built from 3 products:
 
 - **Brand onboarding** happens in two steps, on two clients:
   1. The brand creates its account (role=brand) from the **mobile app** via `POST /auth/signup`, same as buyers. This creates only the `users` row.
-  2. The brand logs in to the **web Brand Dashboard** and completes its brand profile (name, slug, address, etc.). This creates the `brands` row.
+  2. The brand logs in to the **web Brand Dashboard** and completes its brand profile. This creates the `brands` row.
+- **Brand profile fields:**
+  - Required: `name`, `address`.
+  - Generated: `slug`, from the name. Lowercase, url-safe and unique across all brands, adding `-2`, `-3`... on collision. The brand can edit it later.
+  - Optional: `logo_url`, `description`, `latitude`/`longitude` (both or neither), `return_policy`, `shipping_method` (default `platform`).
 - **No profile, no catalog:** until the brand profile exists, the brand cannot create categories or products.
 - **Catalog management:** products and categories are managed only from the web dashboard, never from the mobile app.
 - **Multi-vendor cart:** one checkout, one payment, then the Order is split into one **SubOrder per brand**.
@@ -74,7 +78,6 @@ If a task depends on one of these, stop and ask. When one is answered, move it t
 - Which shipping company?
 - How is shipping displayed when a cart mixes self-shipping and platform-shipping brands?
 - Undo depth: one item or several?
-- Minimum brand registration data?
 - Mandatory image standards?
 - Do products need review before appearing in the swipe?
 - Coverage: all of Egypt or specific governorates?
@@ -213,13 +216,14 @@ Assigning `product.category` sets only `category_id`, never `brand_id`, so alway
 
 ### Sizes and colors
 
-- `product_variants.size` is a native Postgres enum (`Size`), so the database rejects anything else. Numeric members are named `EU_32` etc. because Python names cannot start with a digit; the stored value is `"32"`.
+- `product_variants.size` is a native Postgres enum (`Size`), so the database rejects anything else. Numeric members are named `N_32` etc. because Python names cannot start with a digit; the stored value is `"32"`.
 - `ALLOWED_SIZES` in `app/modules/products/models.py` maps each `MainCategory` to its sizes:
-  - clothes: XS, S, M, L, XL, XXL
+  - clothes: XS, S, M, L, XL, XXL, plus waist sizes 26 to 44
   - shoes: 32 to 46
   - accessories: ONE_SIZE
+- A size can belong to several categories: `32` is a waist size and a shoe size. The size alone does not tell you the category.
 - `ORDER BY size` sorts smallest to largest, because enums sort in declaration order.
-- A new size needs a migration and an entry in `ALLOWED_SIZES`. Autogenerate does not detect new enum values.
+- A new size needs an entry in `ALLOWED_SIZES` and a hand-written migration, because autogenerate does not detect new enum values. Use `ALTER TYPE size ADD VALUE ... BEFORE ...` to keep the sort order, and copy the downgrade from `add_waist_sizes_26_to_31`. Do not write rows with the new value in the same `alembic upgrade` run: Postgres rejects new enum values until the transaction that added them commits.
 - Color is free text.
 
 ### Loading relationships
