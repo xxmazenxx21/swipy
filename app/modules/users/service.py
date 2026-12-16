@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.errors import violated_constraint
 from app.core.security import hash_password
 from app.modules.users.models import Role, User
 from app.modules.users.schemas import UserCreate
@@ -40,10 +41,10 @@ async def create_user(db: AsyncSession, data: UserCreate, role: Role) -> User:
         # Rely on the unique constraints instead of checking first: a separate
         # check would let two simultaneous signups through.
         await db.rollback()
-        error = str(exc.orig)
-        if "ix_users_email" in error:
+        constraint = violated_constraint(exc)
+        if constraint == "ix_users_email":
             raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered") from exc
-        if "uq_users_phone" in error:
+        if constraint == "uq_users_phone":
             raise HTTPException(status.HTTP_409_CONFLICT, "Phone already registered") from exc
         raise
     return user

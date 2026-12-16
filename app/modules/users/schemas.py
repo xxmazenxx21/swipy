@@ -15,6 +15,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.common.schemas import NoControlChars
 from app.modules.users.models import Role
 
 # [0-9] rather than \d, which would also match Arabic-Indic digits.
@@ -41,8 +42,12 @@ def _round_coordinate(value: Decimal) -> Decimal:
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 PhoneNumber = Annotated[str, AfterValidator(_normalize_phone)]
 Password = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(_check_password)]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), NoControlChars
+]
+Address = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500), NoControlChars
+]
 Latitude = Annotated[Decimal, Field(ge=-90, le=90), AfterValidator(_round_coordinate)]
 Longitude = Annotated[Decimal, Field(ge=-180, le=180), AfterValidator(_round_coordinate)]
 

@@ -119,6 +119,8 @@ async def test_signup_duplicate(
         {"phone": "٠١٠١٢٣٤٥٦٧٨"},
         {"phone": None},
         {"name": "   "},
+        {"name": "a\x00b"},
+        {"address": "   "},
         {"email": "not-an-email"},
         {"avatar_url": "javascript:alert(1)"},
         {"latitude": 30.0},

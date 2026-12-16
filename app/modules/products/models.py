@@ -141,7 +141,11 @@ class Product(UUIDMixin, TimestampMixin, Base):
         order_by="ProductImage.position",
     )
     variants: Mapped[list["ProductVariant"]] = relationship(
-        back_populates="product", lazy="raise", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="product",
+        lazy="raise",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(ProductVariant.size, ProductVariant.color)",
     )
 
 
@@ -180,3 +184,7 @@ class ProductVariant(UUIDMixin, TimestampMixin, Base):
     sku: Mapped[str | None] = mapped_column(String(64))
 
     product: Mapped["Product"] = relationship(back_populates="variants", lazy="raise")
+
+    @property
+    def in_stock(self) -> bool:
+        return self.stock > 0
