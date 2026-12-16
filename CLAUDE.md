@@ -43,6 +43,7 @@ It is built from 3 products:
 - **Brand profile fields:**
   - Required: `name`, `address`.
   - Optional: `logo_url`, `description`, `latitude`/`longitude` (both or neither), `return_policy`, `shipping_method` (default `platform`).
+- **Brand names are unique** (case-insensitive), first come first served. Disputes over a taken name are handled manually by the admin.
 - **No profile, no catalog:** until the brand profile exists, the brand cannot create categories or products.
 - **Catalog management:** products and categories are managed only from the web dashboard, never from the mobile app.
 - **Multi-vendor cart:** one checkout, one payment, then the Order is split into one **SubOrder per brand**.
@@ -187,7 +188,7 @@ users 1──1 brands 1──* brand_categories 1──* products 1──* produ
 
 | Table | What it is | When its parent is deleted |
 |---|---|---|
-| `brands` | Brand profile, one per `users` row with role=brand | Deleted with the user |
+| `brands` | Brand profile, one per `users` row with role=brand. Name is unique ignoring case (index `uq_brands_name_lower`) | Deleted with the user |
 | `brand_categories` | A brand's own categories. Name is unique per brand | Deleted with the brand |
 | `products` | Belongs to a brand and to one of its categories. | Deleted with the brand. **A category that has products cannot be deleted** (`RESTRICT`) |
 | `product_images` | Image URLs ordered by `position`. 0 is the cover shown in the swipe card | Deleted with the product |
@@ -241,6 +242,7 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 - A variant's size must match its product's `main_category`. Check it against `ALLOWED_SIZES`, both when adding variants and when changing a product's `main_category`.
 - A brand without a `brands` row cannot create categories or products (section 3).
 - A brand's user must have role=brand.
+- Strip whitespace around a brand's name before saving. The unique index ignores case but not spaces, so `"Koton "` would count as a different name.
 
 ### Not built yet
 

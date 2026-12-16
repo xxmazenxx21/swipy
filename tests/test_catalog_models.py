@@ -203,7 +203,7 @@ async def test_category_name_is_unique_per_brand(db: AsyncSession) -> None:
     brand_id = (await add_category(db)).brand_id
 
     # Another brand can use the same name.
-    other = await add(db, new_brand(await add_user(db, 2)))
+    other = await add(db, new_brand(await add_user(db, 2), name="Other Brand"))
     await add(
         db, BrandCategory(brand_id=other.id, name="Hoodies", image_url="https://x.com/c.png")
     )
@@ -220,7 +220,7 @@ async def test_category_of_another_brand_rejected(
     db: AsyncSession, through_relationship: bool
 ) -> None:
     other_category = await add_category(db)
-    brand = await add(db, new_brand(await add_user(db, 2)))
+    brand = await add(db, new_brand(await add_user(db, 2), name="Other Brand"))
 
     product = new_product(other_category, brand_id=brand.id)
     if through_relationship:
@@ -231,7 +231,7 @@ async def test_category_of_another_brand_rejected(
 
 async def test_product_cannot_move_to_another_brands_category(db: AsyncSession) -> None:
     other_category = await add_category(db)
-    brand = await add(db, new_brand(await add_user(db, 2)))
+    brand = await add(db, new_brand(await add_user(db, 2), name="Other Brand"))
     category = await add(
         db, BrandCategory(brand_id=brand.id, name="Shirts", image_url="https://x.com/c.png")
     )
@@ -244,7 +244,19 @@ async def test_product_cannot_move_to_another_brands_category(db: AsyncSession) 
 async def test_user_has_only_one_brand(db: AsyncSession) -> None:
     user = await add_user(db)
     await add(db, new_brand(user))
-    await assert_rejected(db, new_brand(user), "uq_brands_user_id")
+    await assert_rejected(db, new_brand(user, name="Second Brand"), "uq_brands_user_id")
+
+
+@pytest.mark.parametrize("name", ["Koton", "koton", "KOTON"])
+async def test_brand_name_is_unique_ignoring_case(db: AsyncSession, name: str) -> None:
+    await add(db, new_brand(await add_user(db), name="Koton"))
+    second_user = await add_user(db, 2)
+    await assert_rejected(db, new_brand(second_user, name=name), "uq_brands_name_lower")
+
+
+async def test_similar_brand_names_are_allowed(db: AsyncSession) -> None:
+    await add(db, new_brand(await add_user(db), name="Koton"))
+    await add(db, new_brand(await add_user(db, 2), name="Koton Store"))
 
 
 async def test_brand_defaults(db: AsyncSession) -> None:
