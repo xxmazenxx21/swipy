@@ -35,7 +35,7 @@ from app.modules.products.schemas import (
 )
 
 _VARIANT_CONFLICT = {
-    "uq_product_variants_product_id_size_color": (
+    "uq_product_variants_product_id_size_color_lower": (
         "A variant with this size and color already exists"
     )
 }

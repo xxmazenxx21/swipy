@@ -30,9 +30,6 @@ Example response (200):
       "name": "Nile Wear",
       "description": null,
       "logo_url": null,
-      "address": "20 Corniche Rd, Alexandria",
-      "latitude": null,
-      "longitude": null,
       "shipping_method": "platform",
       "return_policy": null
     }

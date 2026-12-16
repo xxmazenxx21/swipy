@@ -42,16 +42,16 @@ Example response (201):
   "name": "Cairo Threads",
   "description": "Everyday basics made in Egypt.",
   "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
-  "address": "5 Brazil St, Zamalek, Cairo",
-  "latitude": 30.0626,
-  "longitude": 31.2197,
   "shipping_method": "platform",
   "return_policy": "Returns accepted within 14 days, unworn.",
   "user_id": "eb1167b3-67a9-4378-bc65-c1e582e2e662",
+  "address": "5 Brazil St, Zamalek, Cairo",
+  "latitude": 30.0626,
+  "longitude": 31.2197,
   "is_active": true,
   "suspension_reason": null,
-  "created_at": "2026-01-15T10:01:00.123456Z",
-  "updated_at": "2026-01-15T10:01:00.123456Z"
+  "created_at": "2026-01-15T10:02:00.123456Z",
+  "updated_at": "2026-01-15T10:02:00.123456Z"
 }
 
 ERRORS
@@ -73,4 +73,5 @@ ERRORS
 NOTES
   - Extra spaces in the name are removed: "  Cairo   Threads " is saved as "Cairo Threads".
   - shipping_method: "platform" = our shipping company, "self" = the brand ships its own orders.
+  - The address and the location are private. Buyers never see them: only the brand and our admins do.
   - The brand is public as soon as it is created. There is no approval step.

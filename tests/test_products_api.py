@@ -139,6 +139,7 @@ async def test_prices_are_strings_with_two_decimals(shop: Shop, price: Any) -> N
         {"variants": [variant(size="XXXL")]},
         {"variants": [variant(color="  ")]},
         {"variants": [variant(color="Off White"), variant(color=" Off   White ")]},
+        {"variants": [variant(color="Black"), variant(color="black")]},
     ],
 )
 async def test_create_invalid_input(
@@ -347,6 +348,20 @@ async def test_add_variant(shop: Shop) -> None:
     assert_unprocessable(response, "Size not allowed for clothes: 45")
 
 
+async def test_duplicate_color_ignores_case(shop: Shop) -> None:
+    product = await shop.create(variants=[variant(color="Black"), variant(color="Red")])
+    path = f"/{product['id']}/variants"
+    detail = "A variant with this size and color already exists"
+
+    assert_conflict(await shop.send("POST", path, json=variant(color="black")), detail)
+    red = next(v for v in product["variants"] if v["color"] == "Red")
+    response = await shop.send("PATCH", f"{path}/{red['id']}", json={"color": "BLACK"})
+    assert_conflict(response, detail)
+    # Another size is a different variant.
+    response = await shop.send("POST", path, json=variant(size="M", color="black"))
+    assert response.status_code == 201
+
+
 async def test_update_variant(shop: Shop) -> None:
     product = await shop.create()
     medium = product["variants"][0]
@@ -469,7 +484,7 @@ async def test_public_detail(client: AsyncClient, shop: Shop, db: AsyncSession) 
     url = f"/products/{product['id']}"
 
     body = (await client.get(url)).json()
-    assert body["brand"] == {
+    assert body["brand"] == {  # and no address or location
         "id": shop.brand_id,
         "name": "Brand 1",
         "logo_url": None,

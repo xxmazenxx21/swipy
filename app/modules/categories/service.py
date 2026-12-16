@@ -13,7 +13,7 @@ from app.modules.categories.models import BrandCategory
 from app.modules.categories.schemas import CategoryCreate, CategoryUpdate
 from app.modules.products.models import Product
 
-_NAME_CONFLICT = {"uq_brand_categories_brand_id_name": "Category name already exists"}
+_NAME_CONFLICT = {"uq_brand_categories_brand_id_name_lower": "Category name already exists"}
 _HAS_PRODUCTS = {
     "fk_products_category_id_brand_id_brand_categories": (
         "Category has products. Move or delete them first"

@@ -113,6 +113,25 @@ async def test_duplicate_name(client: AsyncClient) -> None:
     await create(client, other_headers, "Summer collection")  # fine for another brand
 
 
+async def test_duplicate_name_ignores_case(client: AsyncClient) -> None:
+    headers, _ = await brand_with_profile(client)
+    hoodies = await create(client, headers, "Hoodies")
+    shirts = await create(client, headers, "Shirts")
+
+    body = {"name": "hoodies", "image_url": IMAGE}
+    response = await client.post(URL, json=body, headers=headers)
+    assert_conflict(response, "Category name already exists")
+    response = await client.patch(
+        f"{URL}/{shirts['id']}", json={"name": "HOODIES"}, headers=headers
+    )
+    assert_conflict(response, "Category name already exists")
+    # A category can change the case of its own name.
+    response = await client.patch(
+        f"{URL}/{hoodies['id']}", json={"name": "HOODIES"}, headers=headers
+    )
+    assert response.json()["name"] == "HOODIES"
+
+
 @pytest.mark.parametrize(
     "overrides",
     [

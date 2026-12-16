@@ -12,7 +12,7 @@ AUTH
 
 REQUEST
   Body (JSON):
-    name       required  1 to 100 characters. Unique within the brand.
+    name       required  1 to 100 characters. Unique within the brand, ignoring upper/lower case.
     image_url  required  http(s) URL of an image.
     position   optional  Integer, 0 to 1000000. Default: after the last category.
 
@@ -32,8 +32,8 @@ Example response (201):
   "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
   "position": 0,
   "products_count": 0,
-  "created_at": "2026-01-15T10:04:00.123456Z",
-  "updated_at": "2026-01-15T10:04:00.123456Z"
+  "created_at": "2026-01-15T10:05:00.123456Z",
+  "updated_at": "2026-01-15T10:05:00.123456Z"
 }
 
 ERRORS
@@ -56,4 +56,4 @@ ERRORS
 
 NOTES
   - Extra spaces in the name are removed.
-  - The name check is case-sensitive: "Hoodies" and "hoodies" are two different categories.
+  - "Hoodies" and "hoodies" count as the same name, so the second one is a 409.

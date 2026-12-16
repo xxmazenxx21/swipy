@@ -244,8 +244,9 @@ async def run_scenario(api: Recorder, sessions: async_sessionmaker[AsyncSession]
     await call("PATCH", path, body, token=admin, doc=doc)
     await call("GET", "/admin/products", token=admin, doc="05-admin/list-products.txt")
     await call("GET", "/admin/users?role=user", token=admin, doc="05-admin/list-users.txt")
-    users = await call("GET", "/admin/users?role=user", token=admin)
-    body = {"is_active": False, "reason": "Repeated fake orders"}
+    # A brand owner, to show that their brand is suspended too.
+    users = await call("GET", "/admin/users?search=cairothreads", token=admin)
+    body = {"is_active": False, "reason": "Repeated fraud reports"}
     doc = "05-admin/set-user-status.txt"
     path = f"/admin/users/{users['items'][0]['id']}/status"
     await call("PATCH", path, body, token=admin, doc=doc)

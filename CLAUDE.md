@@ -132,7 +132,7 @@ A module only has the files it needs: `health` has no DTOs or tables, `users` ha
 - **Unique conflicts (409):** let the database decide, and wrap the statement in `conflicts_as_409(db, {"constraint_name": "message"})` from `app/common/errors.py`. Unlisted constraints are re-raised. Do not search the error text, because it contains user input.
 - **Pagination:** every list endpoint takes `limit` (default 20, max 100) and `offset` (default 0), and returns `Page[T]`: `{"items", "total", "limit", "offset"}`. Categories are the exception: a brand has few, so they come as a plain array. Use `PageParams` and `paginate()` from `app/common/pagination.py`, with a deterministic `order_by`.
 - **Ownership:** in every dashboard endpoint, a brand can only see or modify its own resources. Accessing another brand's resource returns **404, not 403**, so its existence is not revealed. Filter by `brand_id` in the query itself.
-- **Public responses** use their own schema (`BrandPublic`), never the owner's (`BrandResponse`). Exact stock numbers are never public, only `in_stock`.
+- **Public responses** use their own schema (`BrandPublic`), never the owner's (`BrandResponse`). Exact stock numbers are never public, only `in_stock`. A brand's `address`, `latitude` and `longitude` are never public either, because small brands often work from home.
 - **Money in JSON** (project-wide): responses always send money as a string with 2 decimals (`"850.00"`), because a JSON number would become a float in the clients. Requests accept a string or a number, and more than 2 decimals is a 422. Use `MoneyIn` and `MoneyOut` from `app/common/schemas.py`.
 - **Rules that compare rows** (such as "at least one variant"): lock the parent row with `with_for_update()` first, as `_lock_product()` does in `products/service.py`. Otherwise two simultaneous requests can break the rule together.
 - **Free text** in request schemas: `Annotated[str, StringConstraints(...), NoControlChars]`, in that order.
@@ -200,12 +200,12 @@ users 1──1 brands 1──* brand_categories 1──* products 1──* produ
 | Table | What it is | When its parent is deleted |
 |---|---|---|
 | `brands` | Brand profile, one per `users` row with role=brand. Name is unique ignoring case (index `uq_brands_name_lower`) | Deleted with the user |
-| `brand_categories` | A brand's own categories. Name is unique per brand | Deleted with the brand |
+| `brand_categories` | A brand's own categories. Name is unique per brand, ignoring case (index `uq_brand_categories_brand_id_name_lower`) | Deleted with the brand |
 | `products` | Belongs to a brand and to one of its categories. | Deleted with the brand. **A category that has products cannot be deleted** (`RESTRICT`) |
 | `product_images` | Image URLs ordered by `position`. 0 is the cover shown in the swipe card | Deleted with the product |
-| `product_variants` | One size × color combination, unique per product. `stock` here is the inventory | Deleted with the product |
+| `product_variants` | One size × color combination, unique per product, ignoring the color's case (index `uq_product_variants_product_id_size_color_lower`). `stock` here is the inventory | Deleted with the product |
 
-`brands.address` is the business location. `users.address` is the account's own address, used by buyers.
+`brands.address` is the business location, visible only to the brand and to admins. `users.address` is the account's own address, used by buyers.
 
 ### Prices
 
@@ -252,7 +252,7 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 A product is public only when **`product.is_active` AND NOT `product.hidden_by_admin` AND `brand.is_active`**. This applies everywhere: public lists, public detail and the future swipe feed. Use `publicly_visible()` from `products/service.py` (the query must join `Product.brand`), never a copy of the rule.
 
 - `is_active` is the brand's own switch. `hidden_by_admin` and `hidden_reason` can only be changed by an admin, so a brand cannot undo them. The brand sees both on its dashboard.
-- Suspending a *user* does not hide their brand. An admin suspends the brand separately.
+- Suspending a *user* also suspends their brand, with the same reason, in the same transaction. Reactivating the user does NOT reactivate the brand: the admin decides that separately. Suspending a brand never affects its owner's account.
 
 ### Rules the database does NOT enforce (the service layer must)
 
@@ -261,7 +261,7 @@ A product is public only when **`product.is_active` AND NOT `product.hidden_by_a
 - A variant's size must match its product's `main_category`. Checked against `ALLOWED_SIZES` in `products/service.py`, both when adding variants and when changing a product's `main_category`. Any new code that writes variants (such as CSV upload) must check it too.
 - A brand without a `brands` row cannot create categories or products (section 3). Enforced by `get_current_brand`.
 - A brand's user must have role=brand. Enforced by `require_roles(Role.BRAND)`.
-- Names of brands, categories and products, and variant colors, are trimmed and repeated inner spaces are collapsed before saving, because the unique constraints do not ignore spaces. Use `normalize_name()` from `app/common/text.py`.
+- Names of brands, categories and products, and variant colors, are trimmed and repeated inner spaces are collapsed before saving, because the unique indexes ignore case but not spaces. Use `normalize_name()` from `app/common/text.py`.
 
 ### Brand endpoints
 
@@ -333,7 +333,7 @@ Under `/admin`, in `app/modules/admin/`. The router itself requires `Role.ADMIN`
 | `GET /admin/products` | Filters: `brand_id`, `is_active`, `hidden_by_admin`, `search` |
 | `PATCH /admin/products/{product_id}/visibility` | `{hidden, reason}`. Sets `hidden_by_admin` |
 | `GET /admin/users` | Filters: `role`, `is_active`, `search` (email, name or phone) |
-| `PATCH /admin/users/{user_id}/status` | `{is_active, reason}`. Suspending revokes all refresh tokens. 422 for admins, so nobody locks out an admin |
+| `PATCH /admin/users/{user_id}/status` | `{is_active, reason}`. Suspending revokes all refresh tokens and suspends the user's brand. The response includes the brand's status as `brand` (null without one). 422 for admins, so nobody locks out an admin |
 
 `reason` is required when suspending or hiding, and cleared when undoing it.
 

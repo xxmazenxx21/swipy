@@ -53,7 +53,7 @@ class BrandUpdate(_OptionalBrandFields):
 
 
 class BrandPublic(BaseModel):
-    """What anyone can see."""
+    """What anyone can see. The address is private: small brands often work from home."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,9 +61,6 @@ class BrandPublic(BaseModel):
     name: str
     description: str | None
     logo_url: str | None
-    address: str
-    latitude: float | None
-    longitude: float | None
     shipping_method: ShippingMethod
     return_policy: str | None
 
@@ -72,6 +69,9 @@ class BrandResponse(BrandPublic):
     """What the brand's owner sees."""
 
     user_id: uuid.UUID
+    address: str
+    latitude: float | None
+    longitude: float | None
     is_active: bool
     suspension_reason: str | None
     created_at: datetime

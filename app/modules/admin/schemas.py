@@ -68,3 +68,18 @@ class AdminProduct(BaseModel):
 
 class AdminUser(UserResponse):
     suspension_reason: str | None
+
+
+class UserBrandStatus(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    is_active: bool
+    suspension_reason: str | None
+
+
+class AdminUserWithBrand(AdminUser):
+    """Response of a status change, which can also affect the user's brand."""
+
+    brand: UserBrandStatus | None

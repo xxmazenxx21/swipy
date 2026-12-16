@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import HTTPException, Query, status
 from sqlalchemy import Row, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.common.errors import unprocessable
 from app.common.pagination import Page, Pagination, paginate
@@ -121,8 +122,14 @@ async def list_users(
 
 
 async def set_user_status(db: AsyncSession, user_id: uuid.UUID, data: StatusUpdate) -> User:
+    """Suspending also suspends the user's brand. Reactivating leaves the brand as it is."""
     # Locked like in auth's refresh, so a token refreshed at the same moment is revoked too.
-    user = await db.scalar(select(User).where(User.id == user_id).with_for_update(key_share=True))
+    user = await db.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .options(selectinload(User.brand))
+        .with_for_update()
+    )
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     if user.role is Role.ADMIN and not data.is_active:
@@ -132,6 +139,9 @@ async def set_user_status(db: AsyncSession, user_id: uuid.UUID, data: StatusUpda
     user.suspension_reason = None if data.is_active else data.reason
     if not data.is_active:
         await auth_service.revoke_all_sessions(db, user.id)
+        if user.brand is not None:
+            user.brand.is_active = False
+            user.brand.suspension_reason = data.reason
     await db.commit()
     return user
 

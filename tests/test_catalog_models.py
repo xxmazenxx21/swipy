@@ -136,14 +136,15 @@ async def test_invalid_prices_rejected(
 # --- Uniqueness and value checks ---
 
 
-async def test_duplicate_variant_rejected(db: AsyncSession) -> None:
+@pytest.mark.parametrize("color", ["Black", "black"])
+async def test_duplicate_variant_rejected(db: AsyncSession, color: str) -> None:
     product = await add_full_catalog(db)
     product_id = product.id
     await add(db, ProductVariant(product_id=product_id, size=Size.M, color="White"))
     await assert_rejected(
         db,
-        ProductVariant(product_id=product_id, size=Size.M, color="Black"),
-        "uq_product_variants_product_id_size_color",
+        ProductVariant(product_id=product_id, size=Size.M, color=color),
+        "uq_product_variants_product_id_size_color_lower",
     )
 
 
@@ -199,7 +200,8 @@ async def test_duplicate_image_position_rejected(db: AsyncSession) -> None:
     )
 
 
-async def test_category_name_is_unique_per_brand(db: AsyncSession) -> None:
+@pytest.mark.parametrize("name", ["Hoodies", "hoodies"])
+async def test_category_name_is_unique_per_brand(db: AsyncSession, name: str) -> None:
     brand_id = (await add_category(db)).brand_id
 
     # Another brand can use the same name.
@@ -210,8 +212,8 @@ async def test_category_name_is_unique_per_brand(db: AsyncSession) -> None:
 
     await assert_rejected(
         db,
-        BrandCategory(brand_id=brand_id, name="Hoodies", image_url="https://x.com/c.png"),
-        "uq_brand_categories_brand_id_name",
+        BrandCategory(brand_id=brand_id, name=name, image_url="https://x.com/c.png"),
+        "uq_brand_categories_brand_id_name_lower",
     )
 
 

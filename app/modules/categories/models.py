@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint, text
+from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import TimestampMixin, UUIDMixin
@@ -17,7 +17,12 @@ class BrandCategory(UUIDMixin, TimestampMixin, Base):
 
     __tablename__ = "brand_categories"
     __table_args__ = (
-        UniqueConstraint("brand_id", "name", name="uq_brand_categories_brand_id_name"),
+        Index(
+            "uq_brand_categories_brand_id_name_lower",
+            "brand_id",
+            text("lower(name)"),
+            unique=True,
+        ),
         # Target of the composite foreign key on products.
         UniqueConstraint("id", "brand_id", name="uq_brand_categories_id_brand_id"),
     )
@@ -25,7 +30,7 @@ class BrandCategory(UUIDMixin, TimestampMixin, Base):
     brand_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("brands.id", ondelete="CASCADE"), index=True
     )
-    name: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100))  # unique per brand, ignoring case
     image_url: Mapped[str] = mapped_column(Text)
     position: Mapped[int] = mapped_column(default=0, server_default=text("0"))  # display order
 

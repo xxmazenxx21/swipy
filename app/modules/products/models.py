@@ -173,8 +173,12 @@ class ProductVariant(UUIDMixin, TimestampMixin, Base):
 
     __tablename__ = "product_variants"
     __table_args__ = (
-        UniqueConstraint(
-            "product_id", "size", "color", name="uq_product_variants_product_id_size_color"
+        Index(
+            "uq_product_variants_product_id_size_color_lower",
+            "product_id",
+            "size",
+            text("lower(color)"),
+            unique=True,
         ),
         CheckConstraint("stock >= 0", name="stock_not_negative"),
     )
@@ -183,7 +187,7 @@ class ProductVariant(UUIDMixin, TimestampMixin, Base):
         ForeignKey("products.id", ondelete="CASCADE"), index=True
     )
     size: Mapped[Size] = mapped_column(pg_enum(Size, "size"))  # see ALLOWED_SIZES
-    color: Mapped[str] = mapped_column(String(50))  # free text
+    color: Mapped[str] = mapped_column(String(50))  # free text, unique per size ignoring case
     stock: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     sku: Mapped[str | None] = mapped_column(String(64))
 

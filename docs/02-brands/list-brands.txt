@@ -28,9 +28,6 @@ Example response (200):
       "name": "Cairo Threads",
       "description": "Organic cotton basics.",
       "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
-      "address": "5 Brazil St, Zamalek, Cairo",
-      "latitude": 30.0626,
-      "longitude": 31.2197,
       "shipping_method": "self",
       "return_policy": "Returns accepted within 14 days, unworn."
     },
@@ -39,9 +36,6 @@ Example response (200):
       "name": "Nile Wear",
       "description": null,
       "logo_url": null,
-      "address": "20 Corniche Rd, Alexandria",
-      "latitude": null,
-      "longitude": null,
       "shipping_method": "platform",
       "return_policy": null
     }

@@ -86,6 +86,8 @@ async def test_list_brands(client: AsyncClient, admin_headers: Headers) -> None:
     assert item["id"] == first.brand_id
     assert item["owner_email"] == "brand1@example.com"
     assert item["owner_phone"] == "+201000000001"
+    assert item["address"] == "Zamalek, Cairo"
+    assert {"latitude", "longitude"} <= item.keys()
     assert item["products_count"] == 2
 
     assert await listed(client, "/brands", admin_headers) == ["Brand 2", "Brand 1"]
@@ -237,6 +239,7 @@ async def test_suspend_and_reactivate_user(
 
     suspended = await patch(client, path, {"is_active": False, "reason": "Spam"}, admin_headers)
     assert (suspended["is_active"], suspended["suspension_reason"]) == (False, "Spam")
+    assert suspended["brand"] is None
 
     sessions = await db.scalars(
         select(RefreshToken).where(RefreshToken.user_id == uuid.UUID(user["id"]))
@@ -252,6 +255,48 @@ async def test_suspend_and_reactivate_user(
     assert (await client.post("/auth/login", json=LOGIN)).status_code == 200
     # The old sessions stay closed.
     assert (await client.post("/auth/refresh", json=refresh)).status_code == 401
+
+
+async def test_suspending_a_user_suspends_their_brand(
+    client: AsyncClient, admin_headers: Headers
+) -> None:
+    shop, other = await open_shop(client, 1), await open_shop(client, 2)
+    product = await shop.create()
+    user = (await client.get("/auth/me", headers=shop.headers)).json()
+    path = f"/users/{user['id']}/status"
+
+    body = {"is_active": False, "reason": "Fraud"}
+    suspended = await patch(client, path, body, admin_headers)
+    brand = {"id": shop.brand_id, "name": "Brand 1"}
+    closed = {**brand, "is_active": False, "suspension_reason": "Fraud"}
+    assert suspended["is_active"] is False
+    assert suspended["brand"] == closed
+    for url in (f"/brands/{shop.brand_id}", f"/products/{product['id']}"):
+        assert (await client.get(url)).status_code == 404
+    assert (await client.get(f"/brands/{other.brand_id}")).status_code == 200
+
+    # Reactivating the user leaves the brand suspended, until the admin decides.
+    active = await patch(client, path, {"is_active": True}, admin_headers)
+    assert (active["is_active"], active["suspension_reason"]) == (True, None)
+    assert active["brand"] == closed
+    login = {"email": user["email"], "password": "secret123"}
+    token = (await client.post("/auth/login", json=login)).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    mine = (await client.get("/brands/me", headers=headers)).json()
+    assert (mine["is_active"], mine["suspension_reason"]) == (False, "Fraud")
+    assert (await client.get(f"/brands/{shop.brand_id}")).status_code == 404
+
+    await patch(client, f"/brands/{shop.brand_id}/status", {"is_active": True}, admin_headers)
+    assert (await client.get(f"/brands/{shop.brand_id}")).status_code == 200
+
+
+async def test_suspending_a_brand_does_not_suspend_its_owner(
+    client: AsyncClient, admin_headers: Headers
+) -> None:
+    shop = await open_shop(client)
+    body = {"is_active": False, "reason": "Fake products"}
+    await patch(client, f"/brands/{shop.brand_id}/status", body, admin_headers)
+    assert (await client.get("/auth/me", headers=shop.headers)).json()["is_active"] is True
 
 
 async def test_admins_cannot_be_suspended(

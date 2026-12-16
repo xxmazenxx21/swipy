@@ -97,7 +97,7 @@ class ProductCreate(BaseModel):
     def check_duplicate_variants(self) -> Self:
         seen: set[tuple[Size, str]] = set()
         for variant in self.variants:
-            key = (variant.size, variant.color)
+            key = (variant.size, variant.color.lower())
             if key in seen:
                 raise ValueError(f"Duplicate variant: {variant.size} / {variant.color}")
             seen.add(key)

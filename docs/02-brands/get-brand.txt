@@ -23,9 +23,6 @@ Example response (200):
   "name": "Cairo Threads",
   "description": "Organic cotton basics.",
   "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
-  "address": "5 Brazil St, Zamalek, Cairo",
-  "latitude": 30.0626,
-  "longitude": 31.2197,
   "shipping_method": "self",
   "return_policy": "Returns accepted within 14 days, unworn."
 }
@@ -37,4 +34,5 @@ ERRORS
        A path or query parameter is invalid. This is a bug in the client, not a user mistake.
 
 NOTES
+  - The address and the location of a brand are private, so they are not in the response.
   - For the brand page, also call GET /brands/{brand_id}/categories and GET /brands/{brand_id}/products.

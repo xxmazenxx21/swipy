@@ -282,8 +282,12 @@ async def test_public_detail(client: AsyncClient, db: AsyncSession) -> None:
 
 
 async def test_public_responses_hide_private_fields(client: AsyncClient) -> None:
-    brand = await create_brand(client, "Koton", 1)
+    headers = await signup(client)
+    brand = (await client.post("/brands/me", json=FULL_PROFILE, headers=headers)).json()
+    private = {"user_id", "is_active", "suspension_reason", "address", "latitude", "longitude"}
+    assert private <= brand.keys()  # the owner sees them
+
     detail = (await client.get(f"/brands/{brand['id']}")).json()
     listed = (await client.get("/brands")).json()["items"][0]
     assert detail == listed
-    assert not {"user_id", "is_active", "suspension_reason"} & detail.keys()
+    assert not private & detail.keys()

@@ -50,16 +50,18 @@ Example response (200, suspended brand):
   "name": "Nile Wear",
   "description": null,
   "logo_url": null,
-  "address": "20 Corniche Rd, Alexandria",
-  "latitude": null,
-  "longitude": null,
   "shipping_method": "platform",
   "return_policy": null,
   "user_id": "85776e9a-dd84-439e-b154-5a137a1d5006",
+  "address": "20 Corniche Rd, Alexandria",
+  "latitude": null,
+  "longitude": null,
   "is_active": false,
   "suspension_reason": "Selling counterfeit products",
-  "created_at": "2026-01-15T10:03:00.123456Z",
-  "updated_at": "2026-01-15T10:12:00.123456Z"
+  "created_at": "2026-01-15T10:04:00.123456Z",
+  "updated_at": "2026-01-15T10:13:00.123456Z"
 }
 
    This is different from a suspended ACCOUNT, where even login returns 403 "Account is inactive".
+   Suspending an account also suspends its brand. When the account is reactivated, the owner can log
+   in again, but the brand stays suspended until an admin reactivates it too.

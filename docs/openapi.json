@@ -2030,7 +2030,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminUser"
+                  "$ref": "#/components/schemas/AdminUserWithBrand"
                 }
               }
             }
@@ -2084,6 +2084,25 @@
             ],
             "title": "Logo Url"
           },
+          "shipping_method": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "return_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Policy"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
           "address": {
             "type": "string",
             "title": "Address"
@@ -2109,25 +2128,6 @@
               }
             ],
             "title": "Longitude"
-          },
-          "shipping_method": {
-            "$ref": "#/components/schemas/ShippingMethod"
-          },
-          "return_policy": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Return Policy"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
           },
           "is_active": {
             "type": "boolean",
@@ -2180,12 +2180,12 @@
           "name",
           "description",
           "logo_url",
-          "address",
-          "latitude",
-          "longitude",
           "shipping_method",
           "return_policy",
           "user_id",
+          "address",
+          "latitude",
+          "longitude",
           "is_active",
           "suspension_reason",
           "created_at",
@@ -2419,6 +2419,135 @@
         ],
         "title": "AdminUser"
       },
+      "AdminUserWithBrand": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "suspension_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspension Reason"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrandStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "name",
+          "phone",
+          "avatar_url",
+          "address",
+          "latitude",
+          "longitude",
+          "role",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "suspension_reason",
+          "brand"
+        ],
+        "title": "AdminUserWithBrand",
+        "description": "Response of a status change, which can also affect the user's brand."
+      },
       "AuthResponse": {
         "properties": {
           "access_token": {
@@ -2576,32 +2705,6 @@
             ],
             "title": "Logo Url"
           },
-          "address": {
-            "type": "string",
-            "title": "Address"
-          },
-          "latitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latitude"
-          },
-          "longitude": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Longitude"
-          },
           "shipping_method": {
             "$ref": "#/components/schemas/ShippingMethod"
           },
@@ -2623,14 +2726,11 @@
           "name",
           "description",
           "logo_url",
-          "address",
-          "latitude",
-          "longitude",
           "shipping_method",
           "return_policy"
         ],
         "title": "BrandPublic",
-        "description": "What anyone can see."
+        "description": "What anyone can see. The address is private: small brands often work from home."
       },
       "BrandResponse": {
         "properties": {
@@ -2665,6 +2765,25 @@
             ],
             "title": "Logo Url"
           },
+          "shipping_method": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "return_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Policy"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
           "address": {
             "type": "string",
             "title": "Address"
@@ -2690,25 +2809,6 @@
               }
             ],
             "title": "Longitude"
-          },
-          "shipping_method": {
-            "$ref": "#/components/schemas/ShippingMethod"
-          },
-          "return_policy": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Return Policy"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
           },
           "is_active": {
             "type": "boolean",
@@ -2742,12 +2842,12 @@
           "name",
           "description",
           "logo_url",
-          "address",
-          "latitude",
-          "longitude",
           "shipping_method",
           "return_policy",
           "user_id",
+          "address",
+          "latitude",
+          "longitude",
           "is_active",
           "suspension_reason",
           "created_at",
@@ -4173,6 +4273,42 @@
         ],
         "title": "StatusUpdate",
         "description": "Suspend or reactivate a brand or a user."
+      },
+      "UserBrandStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "suspension_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspension Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_active",
+          "suspension_reason"
+        ],
+        "title": "UserBrandStatus"
       },
       "UserResponse": {
         "properties": {

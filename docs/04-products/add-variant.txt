@@ -63,5 +63,6 @@ ERRORS
 
 NOTES
   - Extra spaces in the color are removed.
-  - The color check is case-sensitive: "Black" and "black" are two different variants.
-    Suggest existing colors to avoid duplicates.
+  - "Black" and "black" count as the same color, so the second one is a 409 for the same size.
+  - Suggest the colors the product already has. Another size can still be saved as "black" next to
+    "Black", and buyers would then see two spellings.

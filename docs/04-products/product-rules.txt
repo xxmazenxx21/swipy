@@ -32,7 +32,8 @@ VARIANTS
   A product always has at least one.
   The same size and color cannot exist twice in a product.
   The size of a variant cannot change. Delete it and add a new one.
-  Colors are free text. "Black" and "black" count as different, so suggest the colors already used.
+  Colors are free text. "Black" and "black" count as the same color for a size. Suggest the colors
+  already used, so that all sizes are spelled the same way.
 
 STOCK
   The dashboard sees the exact number. Buyers only see whether a variant is in stock.

@@ -32,16 +32,16 @@ Example response (200):
   "name": "Nile Wear",
   "description": null,
   "logo_url": null,
-  "address": "20 Corniche Rd, Alexandria",
-  "latitude": null,
-  "longitude": null,
   "shipping_method": "platform",
   "return_policy": null,
   "user_id": "85776e9a-dd84-439e-b154-5a137a1d5006",
+  "address": "20 Corniche Rd, Alexandria",
+  "latitude": null,
+  "longitude": null,
   "is_active": false,
   "suspension_reason": "Selling counterfeit products",
-  "created_at": "2026-01-15T10:03:00.123456Z",
-  "updated_at": "2026-01-15T10:12:00.123456Z",
+  "created_at": "2026-01-15T10:04:00.123456Z",
+  "updated_at": "2026-01-15T10:13:00.123456Z",
   "owner_email": "hi@nilewear.com",
   "owner_phone": "+201212345678",
   "products_count": 0
@@ -64,5 +64,7 @@ ERRORS
 NOTES
   - A suspended brand and all its products disappear from the mobile app at once.
   - The brand owner can read the reason on the dashboard, so write it for them.
-  - The owner can still log in, but can only read their profile.
+  - The owner can still log in, but can only read their profile. To block the login too, suspend the
+    user with PATCH /admin/users/{user_id}/status (user_id is in the response).
+  - Reactivating a brand does not reactivate a suspended owner.
   - A missing reason is a 422 with the message "Value error, reason is required when suspending".

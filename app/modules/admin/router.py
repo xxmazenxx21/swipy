@@ -12,6 +12,7 @@ from app.modules.admin.schemas import (
     AdminBrand,
     AdminProduct,
     AdminUser,
+    AdminUserWithBrand,
     StatusUpdate,
     VisibilityUpdate,
 )
@@ -59,6 +60,6 @@ async def list_users(
     return await service.list_users(db, filters, pagination)
 
 
-@router.patch("/users/{user_id}/status", response_model=AdminUser)
+@router.patch("/users/{user_id}/status", response_model=AdminUserWithBrand)
 async def set_user_status(user_id: uuid.UUID, data: StatusUpdate, db: DbSession) -> User:
     return await service.set_user_status(db, user_id, data)
