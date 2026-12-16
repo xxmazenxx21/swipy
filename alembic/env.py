@@ -9,8 +9,8 @@ from alembic import context
 from app.core.config import settings
 from app.core.database import Base
 
-# Import every module's models here so autogenerate sees their tables, e.g.:
-# from app.modules.<name> import models as <name>_models  # noqa: F401
+# Import every module's models here so autogenerate sees their tables.
+from app.modules.users import models as users_models  # noqa: F401
 
 config = context.config
 

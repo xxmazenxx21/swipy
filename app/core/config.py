@@ -1,9 +1,13 @@
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal, Self
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+
+# RFC 7518: an HS256 key must be at least as long as its 256-bit output.
+JwtSecret = Annotated[str, Field(min_length=32)]
 
 
 class Settings(BaseSettings):
@@ -13,11 +17,24 @@ class Settings(BaseSettings):
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",  # .env also holds the POSTGRES_* values used by docker-compose
+        hide_input_in_errors=True,  # keep secrets out of startup error messages
     )
 
     app_env: Literal["local", "staging", "production"] = "local"
     debug: bool = False
     database_url: str
+
+    jwt_access_secret: JwtSecret
+    jwt_refresh_secret: JwtSecret
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_expire_minutes: int = Field(default=15, gt=0)
+    refresh_token_expire_days: int = Field(default=30, gt=0)
+
+    @model_validator(mode="after")
+    def check_secrets_differ(self) -> Self:
+        if self.jwt_access_secret == self.jwt_refresh_secret:
+            raise ValueError("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different")
+        return self
 
 
 settings = Settings()
