@@ -90,7 +90,6 @@ ALLOWED_SIZES: dict[MainCategory, frozenset[Size]] = {
 class Product(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
-        UniqueConstraint("brand_id", "slug", name="uq_products_brand_id_slug"),
         # Including brand_id guarantees that the category belongs to the same brand.
         ForeignKeyConstraint(
             ["category_id", "brand_id"],
@@ -114,7 +113,6 @@ class Product(UUIDMixin, TimestampMixin, Base):
     )
     category_id: Mapped[uuid.UUID] = mapped_column(index=True)  # FK in __table_args__
     name: Mapped[str] = mapped_column(String(200))
-    slug: Mapped[str] = mapped_column(String(220))
     description: Mapped[str | None] = mapped_column(Text)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))  # EGP
     sale_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

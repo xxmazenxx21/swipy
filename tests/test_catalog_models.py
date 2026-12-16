@@ -37,7 +37,7 @@ async def add_user(db: AsyncSession, n: int = 1) -> User:
 
 
 def new_brand(user: User, **overrides: Any) -> Brand:
-    values = {"name": "Cairo Threads", "slug": "cairo-threads", "address": "Zamalek, Cairo"}
+    values = {"name": "Cairo Threads", "address": "Zamalek, Cairo"}
     return Brand(user_id=user.id, **(values | overrides))
 
 
@@ -51,7 +51,6 @@ async def add_category(db: AsyncSession) -> BrandCategory:
 def new_product(category: BrandCategory, **overrides: Any) -> Product:
     values = {
         "name": "Black Hoodie",
-        "slug": "black-hoodie",
         "price": Decimal("100"),
         "gender": Gender.UNISEX,
         "main_category": MainCategory.CLOTHES,
@@ -200,25 +199,20 @@ async def test_duplicate_image_position_rejected(db: AsyncSession) -> None:
     )
 
 
-async def test_category_name_and_product_slug_are_unique_per_brand(db: AsyncSession) -> None:
-    product = await add_full_catalog(db)
-    brand_id, category_id = product.brand_id, product.category_id
+async def test_category_name_is_unique_per_brand(db: AsyncSession) -> None:
+    brand_id = (await add_category(db)).brand_id
 
-    # Another brand can use the same names.
-    other = await add(db, new_brand(await add_user(db, 2), slug="other"))
-    other_category = await add(
+    # Another brand can use the same name.
+    other = await add(db, new_brand(await add_user(db, 2)))
+    await add(
         db, BrandCategory(brand_id=other.id, name="Hoodies", image_url="https://x.com/c.png")
     )
-    await add(db, new_product(other_category))
-    await db.commit()
 
     await assert_rejected(
         db,
         BrandCategory(brand_id=brand_id, name="Hoodies", image_url="https://x.com/c.png"),
         "uq_brand_categories_brand_id_name",
     )
-    category = await db.get_one(BrandCategory, category_id)
-    await assert_rejected(db, new_product(category), "uq_products_brand_id_slug")
 
 
 @pytest.mark.parametrize("through_relationship", [True, False])
@@ -226,7 +220,7 @@ async def test_category_of_another_brand_rejected(
     db: AsyncSession, through_relationship: bool
 ) -> None:
     other_category = await add_category(db)
-    brand = await add(db, new_brand(await add_user(db, 2), slug="other"))
+    brand = await add(db, new_brand(await add_user(db, 2)))
 
     product = new_product(other_category, brand_id=brand.id)
     if through_relationship:
@@ -237,7 +231,7 @@ async def test_category_of_another_brand_rejected(
 
 async def test_product_cannot_move_to_another_brands_category(db: AsyncSession) -> None:
     other_category = await add_category(db)
-    brand = await add(db, new_brand(await add_user(db, 2), slug="other"))
+    brand = await add(db, new_brand(await add_user(db, 2)))
     category = await add(
         db, BrandCategory(brand_id=brand.id, name="Shirts", image_url="https://x.com/c.png")
     )
@@ -250,7 +244,7 @@ async def test_product_cannot_move_to_another_brands_category(db: AsyncSession) 
 async def test_user_has_only_one_brand(db: AsyncSession) -> None:
     user = await add_user(db)
     await add(db, new_brand(user))
-    await assert_rejected(db, new_brand(user, slug="second-brand"), "uq_brands_user_id")
+    await assert_rejected(db, new_brand(user), "uq_brands_user_id")
 
 
 async def test_brand_defaults(db: AsyncSession) -> None:

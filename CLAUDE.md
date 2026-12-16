@@ -42,7 +42,6 @@ It is built from 3 products:
   2. The brand logs in to the **web Brand Dashboard** and completes its brand profile. This creates the `brands` row.
 - **Brand profile fields:**
   - Required: `name`, `address`.
-  - Generated: `slug`, from the name. Lowercase, url-safe and unique across all brands, adding `-2`, `-3`... on collision. The brand can edit it later.
   - Optional: `logo_url`, `description`, `latitude`/`longitude` (both or neither), `return_policy`, `shipping_method` (default `platform`).
 - **No profile, no catalog:** until the brand profile exists, the brand cannot create categories or products.
 - **Catalog management:** products and categories are managed only from the web dashboard, never from the mobile app.
@@ -68,7 +67,7 @@ Design notes:
 
 - **MVP:** mobile swipe + undo + cart + likes + checkout + order tracking, brand dashboard, hybrid shipping with one carrier, admin panel.
 - **Phase 2:** brand analytics (impressions, likes, skips, conversion), smarter recommendations, notifications, coupons, follow brands.
-- **Phase 3:** Store Builder + subdomains.
+- **Phase 3:** Store Builder + subdomains. Will need a `subdomain` column on brands, chosen by the brand (max 63 chars, lowercase a-z/0-9/hyphen, reserved names like www/api/admin blocked). Not now.
 - **Phase 4:** custom domains, ML recommendations, brand app.
 
 ## 6. Open questions (do NOT assume answers, ask)
@@ -190,7 +189,7 @@ users 1──1 brands 1──* brand_categories 1──* products 1──* produ
 |---|---|---|
 | `brands` | Brand profile, one per `users` row with role=brand | Deleted with the user |
 | `brand_categories` | A brand's own categories. Name is unique per brand | Deleted with the brand |
-| `products` | Belongs to a brand and to one of its categories. Slug is unique per brand | Deleted with the brand. **A category that has products cannot be deleted** (`RESTRICT`) |
+| `products` | Belongs to a brand and to one of its categories. | Deleted with the brand. **A category that has products cannot be deleted** (`RESTRICT`) |
 | `product_images` | Image URLs ordered by `position`. 0 is the cover shown in the swipe card | Deleted with the product |
 | `product_variants` | One size × color combination, unique per product. `stock` here is the inventory | Deleted with the product |
 
@@ -242,7 +241,6 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 - A variant's size must match its product's `main_category`. Check it against `ALLOWED_SIZES`, both when adding variants and when changing a product's `main_category`.
 - A brand without a `brands` row cannot create categories or products (section 3).
 - A brand's user must have role=brand.
-- Slugs must be lowercase and url-safe.
 
 ### Not built yet
 
@@ -257,6 +255,7 @@ Endpoints for brands/categories/products are not built yet. Image upload is stil
 | Admin panel | Web app | Us |
 
 - All three use the same API under `/api/v1`.
+- Brands, categories and products are identified by their UUID in all URLs.
 - Brand dashboard endpoints are protected with `require_roles(Role.BRAND)`.
 - All three authenticate the same way: tokens in the response body, then `Authorization: Bearer <access token>`. No cookies (see section 8).
 

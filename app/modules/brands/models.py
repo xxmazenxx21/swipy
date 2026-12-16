@@ -34,7 +34,6 @@ class Brand(UUIDMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
     name: Mapped[str] = mapped_column(String(120))
-    slug: Mapped[str] = mapped_column(String(140), unique=True, index=True)  # lowercase, url-safe
     description: Mapped[str | None] = mapped_column(Text)
     logo_url: Mapped[str | None] = mapped_column(Text)
     # Business location. `users.address` is the account's own address.
