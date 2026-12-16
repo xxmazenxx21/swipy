@@ -132,6 +132,7 @@ A module only has the files it needs: `health` has no DTOs or tables, `users` ha
 
 ### Token strategy
 
+- **No cookies, by decision:** tokens are returned in the response body for ALL clients, mobile and web. This is deliberate. Do not add cookie-based auth or move the refresh token to a cookie.
 - **Access token:** JWT, 15 minutes, signed with `JWT_ACCESS_SECRET`. Not stored.
 - **Refresh token:** JWT, 30 days, signed with `JWT_REFRESH_SECRET` (must be different). Each one has a `refresh_tokens` row, one active row per device/session, found by its `jti` claim. Only its SHA-256 hash is stored.
 - **`type` claim:** always checked, so one kind can never be used as the other.
@@ -194,6 +195,12 @@ users 1──1 brands 1──* brand_categories 1──* products 1──* produ
 - `sale_price` is optional and must be above 0 and below `price`.
 - `discount_percentage` is a generated column **computed by Postgres. Never set it in code.** It is 0 without a sale price, otherwise rounded to a whole number.
 
+### Category and product must share a brand
+
+Enforced by the database, not the service layer: `products` has a composite foreign key `(category_id, brand_id)` → `brand_categories (id, brand_id)`. Using another brand's category raises an `IntegrityError` on `fk_products_category_id_brand_id_brand_categories`. Services should turn that into a clean HTTP error.
+
+Assigning `product.category` sets only `category_id`, never `brand_id`, so always set `brand_id` yourself.
+
 ### Two kinds of category
 
 - `brand_categories` belong to one brand and are named freely ("Hoodies", "Summer collection"). They organise that brand's own catalog.
@@ -211,7 +218,6 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 
 ### Rules the database does NOT enforce (the service layer must)
 
-- A product's category must belong to the same brand (`category.brand_id == product.brand_id`).
 - A product must have at least one image.
 - A brand's user must have role=brand.
 - Slugs must be lowercase and url-safe.
@@ -219,6 +225,26 @@ To create rows, set foreign keys directly (`ProductImage(product_id=product.id, 
 ### Not built yet
 
 Endpoints for brands/categories/products are not built yet. Image upload is still URL-only until storage (Cloudinary/S3) is chosen.
+
+## 10. Clients
+
+| Client | Type | Used by |
+|---|---|---|
+| Buyer app (Swipe Discovery) | Mobile app | Buyers |
+| Brand Dashboard (add products and categories, manage orders) | Web app | Brands |
+| Admin panel | Web app | Us |
+
+- All three use the same API under `/api/v1`.
+- Brand dashboard endpoints are protected with `require_roles(Role.BRAND)`.
+- All three authenticate the same way: tokens in the response body, then `Authorization: Bearer <access token>`. No cookies (see section 8).
+
+### CORS
+
+Only the web apps need it; mobile apps are not subject to CORS. Allowed origins come from `CORS_ORIGINS`, a comma-separated list that defaults to `http://localhost:3000`. Add the dashboard and admin URLs there for each environment.
+
+- Use full origins (`https://dashboard.example.com`). Wildcards are rejected at startup.
+- `allow_credentials` is off because there are no cookies. Never combine it with `"*"`.
+- A new HTTP method or custom request header must also be added to `CORSMiddleware` in `app/main.py`.
 
 ## Commands
 

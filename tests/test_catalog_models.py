@@ -56,9 +56,8 @@ def new_product(category: BrandCategory, **overrides: Any) -> Product:
         "gender": Gender.UNISEX,
         "main_category": MainCategory.CLOTHES,
     }
-    return Product(
-        brand_id=category.brand_id, category_id=category.id, **(values | overrides)
-    )
+    values |= {"brand_id": category.brand_id, "category_id": category.id}
+    return Product(**(values | overrides))
 
 
 async def add_full_catalog(db: AsyncSession) -> Product:
@@ -188,6 +187,32 @@ async def test_category_name_and_product_slug_are_unique_per_brand(db: AsyncSess
     await assert_rejected(db, new_product(category), "uq_products_brand_id_slug")
 
 
+@pytest.mark.parametrize("through_relationship", [True, False])
+async def test_category_of_another_brand_rejected(
+    db: AsyncSession, through_relationship: bool
+) -> None:
+    other_category = await add_category(db)
+    brand = await add(db, new_brand(await add_user(db, 2), slug="other"))
+
+    product = new_product(other_category, brand_id=brand.id)
+    if through_relationship:
+        product.category_id = None
+        product.category = other_category
+    await assert_rejected(db, product, "fk_products_category_id_brand_id_brand_categories")
+
+
+async def test_product_cannot_move_to_another_brands_category(db: AsyncSession) -> None:
+    other_category = await add_category(db)
+    brand = await add(db, new_brand(await add_user(db, 2), slug="other"))
+    category = await add(
+        db, BrandCategory(brand_id=brand.id, name="Shirts", image_url="https://x.com/c.png")
+    )
+    product = await add(db, new_product(category))
+
+    product.category_id = other_category.id
+    await assert_rejected(db, product, "fk_products_category_id_brand_id_brand_categories")
+
+
 async def test_user_has_only_one_brand(db: AsyncSession) -> None:
     user = await add_user(db)
     await add(db, new_brand(user))
@@ -224,7 +249,7 @@ async def test_category_with_products_cannot_be_deleted(
     product = await add_full_catalog(db)
     category = await db.get_one(BrandCategory, product.category_id)
 
-    with pytest.raises(IntegrityError, match="fk_products_category_id_brand_categories"):
+    with pytest.raises(IntegrityError, match="fk_products_category_id_brand_id_brand_categories"):
         if through_orm:
             await db.delete(category)
             await db.flush()

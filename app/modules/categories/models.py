@@ -18,6 +18,8 @@ class BrandCategory(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "brand_categories"
     __table_args__ = (
         UniqueConstraint("brand_id", "name", name="uq_brand_categories_brand_id_name"),
+        # Target of the composite foreign key on products.
+        UniqueConstraint("id", "brand_id", name="uq_brand_categories_id_brand_id"),
     )
 
     brand_id: Mapped[uuid.UUID] = mapped_column(
@@ -31,5 +33,8 @@ class BrandCategory(UUIDMixin, TimestampMixin, Base):
     # "all" = never touch the products when a category is deleted, so that the
     # database's ON DELETE RESTRICT decides.
     products: Mapped[list["Product"]] = relationship(
-        back_populates="category", lazy="raise", passive_deletes="all"
+        back_populates="category",
+        foreign_keys="Product.category_id",
+        lazy="raise",
+        passive_deletes="all",
     )

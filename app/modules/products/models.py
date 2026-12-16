@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Numeric,
     String,
@@ -41,6 +42,13 @@ class Product(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         UniqueConstraint("brand_id", "slug", name="uq_products_brand_id_slug"),
+        # Including brand_id guarantees that the category belongs to the same brand.
+        ForeignKeyConstraint(
+            ["category_id", "brand_id"],
+            ["brand_categories.id", "brand_categories.brand_id"],
+            name="fk_products_category_id_brand_id_brand_categories",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint("price > 0", name="price_positive"),
         CheckConstraint(
             "sale_price IS NULL OR (sale_price > 0 AND sale_price < price)",
@@ -55,9 +63,7 @@ class Product(UUIDMixin, TimestampMixin, Base):
     brand_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("brands.id", ondelete="CASCADE"), index=True
     )
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("brand_categories.id", ondelete="RESTRICT"), index=True
-    )
+    category_id: Mapped[uuid.UUID] = mapped_column(index=True)  # FK in __table_args__
     name: Mapped[str] = mapped_column(String(200))
     slug: Mapped[str] = mapped_column(String(220))
     description: Mapped[str | None] = mapped_column(Text)
@@ -75,7 +81,11 @@ class Product(UUIDMixin, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     brand: Mapped["Brand"] = relationship(back_populates="products", lazy="raise")
-    category: Mapped["BrandCategory"] = relationship(back_populates="products", lazy="raise")
+    # foreign_keys: assigning a category must only set category_id. Without it, a
+    # category of another brand would also overwrite the product's brand_id.
+    category: Mapped["BrandCategory"] = relationship(
+        back_populates="products", foreign_keys=[category_id], lazy="raise"
+    )
     images: Mapped[list["ProductImage"]] = relationship(
         back_populates="product",
         lazy="raise",
