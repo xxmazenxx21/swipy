@@ -2,12 +2,16 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, Text, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, true
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.common.models import CreatedAtMixin, TimestampMixin, UUIDMixin
+from app.common.models import CreatedAtMixin, TimestampMixin, UUIDMixin, pg_enum
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.modules.brands.models import Brand
 
 
 class Role(StrEnum):
@@ -32,10 +36,16 @@ class User(UUIDMixin, TimestampMixin, Base):
     address: Mapped[str | None] = mapped_column(Text)
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
-    role: Mapped[Role] = mapped_column(
-        Enum(Role, name="user_role", values_callable=lambda roles: [r.value for r in roles])
-    )
+    role: Mapped[Role] = mapped_column(pg_enum(Role, "user_role"))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+
+    brand: Mapped["Brand | None"] = relationship(  # only for role=brand
+        back_populates="user",
+        uselist=False,
+        lazy="raise",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class RefreshToken(UUIDMixin, CreatedAtMixin, Base):

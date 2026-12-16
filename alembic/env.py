@@ -6,11 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
+from app import models  # noqa: F401  (registers every table on Base.metadata)
 from app.core.config import settings
 from app.core.database import Base
-
-# Import every module's models here so autogenerate sees their tables.
-from app.modules.users import models as users_models  # noqa: F401
 
 config = context.config
 

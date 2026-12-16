@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import models  # noqa: F401  (relationships need every model loaded)
 from app.api import api_router
 from app.core.config import settings
 from app.core.database import engine

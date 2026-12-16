@@ -11,6 +11,7 @@ import sys
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from app import models  # noqa: F401  (relationships need every model loaded)
 from app.core.database import SessionLocal, engine
 from app.modules.users import service as users_service
 from app.modules.users.models import Role
