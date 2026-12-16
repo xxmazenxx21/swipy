@@ -1,0 +1,51 @@
+BASE URL AND SETUP
+==================
+
+BASE URL
+  Local:       http://localhost:8000/api/v1
+  Production:  not available yet.
+
+  Every path in these docs is complete, for example: GET /api/v1/brands
+  Do not add a slash at the end: /api/v1/brands, not /api/v1/brands/
+
+  Keep the base URL in your app's configuration, because it changes per environment.
+
+REACHING YOUR COMPUTER FROM A PHONE
+  iOS simulator:      http://localhost:8000
+  Android emulator:   http://10.0.2.2:8000
+  Real phone:         http://<your computer's IP>:8000, and start the API with --host 0.0.0.0
+
+RUNNING THE API
+  See README.md in the project root.
+
+INTERACTIVE DOCS (SWAGGER)
+  http://localhost:8000/docs
+  You can try every endpoint there. Log in with POST /auth/login, copy the access_token, press
+  "Authorize" and paste it.
+
+VERSIONING
+  Everything is under /api/v1.
+
+REQUESTS
+  Send and receive JSON. Every request with a body needs this header:
+    Content-Type: application/json
+  Fields the API does not know are ignored, not rejected. Check your spelling: a misspelled
+  optional field is silently skipped.
+
+WEB APPS (CORS)
+  The API accepts browser requests only from allowed addresses. Locally that is
+  http://localhost:3000. If the browser reports a CORS error, ask the backend team to add your
+  address to CORS_ORIGINS.
+  The API uses no cookies. Do not set credentials: "include" (fetch) or withCredentials (axios),
+  or the browser will block the responses.
+
+CHECK THAT THE API IS RUNNING
+  GET /api/v1/health
+
+Example response (200):
+{
+  "status": "ok",
+  "database": "connected"
+}
+
+  It returns 503 with "database": "disconnected" if the API is running without its database.

@@ -1,0 +1,58 @@
+AUTHENTICATION
+==============
+
+The same for the mobile app, the brand dashboard and the admin panel.
+
+TWO TOKENS
+  Signup and login return both, in the response body. There are no cookies.
+
+  access_token   Valid for 15 minutes. Send it with every request that needs login.
+  refresh_token  Valid for 30 days. Use it only to get a new pair, or to log out.
+
+SENDING THE ACCESS TOKEN
+  Add this header:
+    Authorization: Bearer <access_token>
+
+STORING THE TOKENS
+  Mobile: use the secure storage of the system (Keychain on iOS, Keystore on Android).
+  Web: your app stores them. Never put tokens in a URL or in logs.
+
+WHEN TO REFRESH
+  When a request returns 401 "Invalid or expired token":
+    1. Call POST /api/v1/auth/refresh with the refresh token.
+    2. Save BOTH new tokens. The old refresh token is now dead.
+    3. Repeat the original request once, with the new access token.
+
+  If /auth/refresh itself returns 401: the session is over. Delete both tokens and show the login
+  screen. Do not retry.
+
+!!! NEVER SEND THE SAME REFRESH TOKEN TWICE !!!
+  Each refresh token works once. If the API sees a used one again, it assumes that it was stolen
+  and logs the user out on ALL devices.
+
+  This happens easily by accident: the access token expires, five requests fail with 401 together,
+  and each of them starts a refresh. The first works, the second logs the user out everywhere.
+
+  How to avoid it:
+    - Allow only one refresh at a time. Keep the running refresh in one shared promise or future,
+      and make every other failed request wait for its result.
+    - After waiting, use the new tokens. Do not start another refresh.
+    - Web: two tabs share the same tokens. Take a lock around the refresh (navigator.locks), and
+      inside the lock read the saved tokens again, because the other tab may have refreshed them.
+    - Never set up automatic retries for /auth/refresh.
+    - Save the new tokens before doing anything else.
+
+  If the connection drops during a refresh, you cannot know whether the old token was used. Trying
+  again may end every session, and the user then has to log in again. This is rare and expected.
+
+LOGGING OUT
+  Call POST /api/v1/auth/logout with the refresh token, then delete both tokens, even if the request
+  fails.
+
+SUSPENDED ACCOUNTS
+  Login, and every request with an access token, returns 403 "Account is inactive".
+  /auth/refresh returns 401, because suspending closes all sessions.
+
+ROLES
+  Every account has one role: user (buyer), brand or admin. Using an endpoint of another role returns
+  403 "Insufficient permissions".

@@ -1,0 +1,34 @@
+LOG OUT
+=======
+
+METHOD + URL
+  POST /api/v1/auth/logout
+
+WHO CALLS IT
+  Mobile app, Brand dashboard, Admin panel
+
+AUTH
+  None. The refresh token in the body is enough.
+
+REQUEST
+  Body (JSON):
+    refresh_token  required  The latest refresh token you received.
+
+Example request body:
+{
+  "refresh_token": "eyJhbGciOiJIUzI1NiIs..."
+}
+
+RESPONSE
+  204 No content. The response has no body.
+
+ERRORS
+  401  "Invalid refresh token"
+       The session is already over. Continue as if logout succeeded.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Delete both saved tokens whatever the response is.
+  - Only this session ends. Other devices stay logged in.
+  - The access token keeps working until it expires (up to 15 minutes), so delete it too.

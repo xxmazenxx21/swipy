@@ -1,0 +1,85 @@
+GET ONE OF MY PRODUCTS
+======================
+
+METHOD + URL
+  GET /api/v1/brands/me/products/{product_id}
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+
+RESPONSE
+  200 OK. The full product, with exact stock.
+
+Example response (200):
+{
+  "price": "850.00",
+  "sale_price": "680.00",
+  "discount_percentage": 20,
+  "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Black Hoodie",
+  "description": "Heavyweight cotton hoodie.",
+  "gender": "unisex",
+  "main_category": "clothes",
+  "is_active": true,
+  "hidden_by_admin": false,
+  "hidden_reason": null,
+  "images": [
+    {
+      "id": "1846d424-c17c-4279-a3c6-612f48268673",
+      "url": "https://cdn.example.com/black-hoodie/front.png",
+      "position": 0
+    },
+    {
+      "id": "fcbd04c3-4021-4ef7-8ca5-a5a19e4d6e3c",
+      "url": "https://cdn.example.com/black-hoodie/back.png",
+      "position": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "b4862b21-fb97-4435-8856-1712e8e5216a",
+      "size": "M",
+      "color": "Black",
+      "stock": 12,
+      "sku": "BH-M-BLK"
+    },
+    {
+      "id": "259f4329-e6f4-490b-9a16-4106cf6a659e",
+      "size": "L",
+      "color": "Black",
+      "stock": 0,
+      "sku": null
+    }
+  ],
+  "created_at": "2026-01-15T10:06:00.123456Z",
+  "updated_at": "2026-01-15T10:06:00.123456Z"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  404  "Product not found"
+       It was deleted, or it is not this brand's. Reload the list.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Images are ordered by position, and variants from the smallest size to the largest.

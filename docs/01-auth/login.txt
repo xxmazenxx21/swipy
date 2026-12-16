@@ -1,0 +1,59 @@
+LOG IN
+======
+
+METHOD + URL
+  POST /api/v1/auth/login
+
+WHO CALLS IT
+  Mobile app, Brand dashboard, Admin panel
+
+AUTH
+  None.
+
+REQUEST
+  Body (JSON):
+    email     required  Upper or lower case, both work.
+    password  required  1 to 128 characters.
+
+Example request body:
+{
+  "email": "mona@example.com",
+  "password": "secret123"
+}
+
+RESPONSE
+  200 OK. Save both tokens.
+
+Example response (200):
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer",
+  "user": {
+    "id": "e3e70682-c209-4cac-a29f-6fbed82c07cd",
+    "email": "mona@example.com",
+    "name": "Mona Ali",
+    "phone": "+201012345678",
+    "avatar_url": null,
+    "address": "12 Tahrir St, Dokki, Giza",
+    "latitude": 30.0384,
+    "longitude": 31.2109,
+    "role": "user",
+    "is_active": true,
+    "created_at": "2026-01-15T10:00:00.123456Z",
+    "updated_at": "2026-01-15T10:00:00.123456Z"
+  }
+}
+
+ERRORS
+  401  "Invalid email or password"
+       Show the message. The API does not say which one was wrong.
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Check user.role after login. The brand dashboard should accept only "brand", and the admin
+    panel only "admin". Other roles can log in, but every request would return 403.
+  - Each login is a separate session, so a user can be logged in on several devices.

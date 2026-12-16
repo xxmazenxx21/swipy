@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     text,
     true,
 )
@@ -126,6 +127,9 @@ class Product(UUIDMixin, TimestampMixin, Base):
     gender: Mapped[Gender] = mapped_column(pg_enum(Gender, "gender"))
     main_category: Mapped[MainCategory] = mapped_column(pg_enum(MainCategory, "main_category"))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # `is_active` is the brand's own switch. These two can only be changed by an admin.
+    hidden_by_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
+    hidden_reason: Mapped[str | None] = mapped_column(Text)
 
     brand: Mapped["Brand"] = relationship(back_populates="products", lazy="raise")
     # foreign_keys: assigning a category must only set category_id. Without it, a

@@ -1,0 +1,63 @@
+UPDATE A VARIANT
+================
+
+METHOD + URL
+  PATCH /api/v1/brands/me/products/{product_id}/variants/{variant_id}
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+    variant_id  required  UUID of the variant.
+  Body (JSON, send only the fields that change):
+    stock  optional  Integer, 0 to 1000000. The new total, not a difference. Cannot be null.
+    color  optional  1 to 50 characters. Cannot be null.
+    sku    optional  1 to 64 characters. null clears it.
+
+Example request body:
+{
+  "stock": 20
+}
+
+RESPONSE
+  200 OK. The variant after the change.
+
+Example response (200):
+{
+  "id": "8d723104-f773-43c1-b458-a748e9bb17bc",
+  "size": "XL",
+  "color": "Off White",
+  "stock": 20,
+  "sku": "BH-XL-OWH"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  404  "Product not found"
+       It was deleted, or it is not this brand's. Reload the list.
+  404  "Variant not found"
+       It was deleted, or it belongs to another product. Reload the product.
+  409  "A variant with this size and color already exists"
+       Show the message. The user should edit the existing variant.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Do not send size, even unchanged: it is a 422. To change a size, delete the variant and add a
+    new one.

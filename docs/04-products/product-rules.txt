@@ -1,0 +1,51 @@
+PRODUCT RULES
+=============
+
+Check these in your forms before sending. The API checks them again.
+
+CATEGORY AND MAIN_CATEGORY
+  category_id    One of the brand's own categories, such as "Hoodies". Free names.
+  main_category  clothes, accessories or shoes. Fixed for the whole platform.
+  Both are required, and they are independent of each other.
+
+SIZES
+  The allowed sizes depend on main_category:
+    clothes      XS to XXL, and waist sizes 26 to 44
+    shoes        32 to 46
+    accessories  ONE_SIZE only
+  The full list is in 00-start/enums.txt.
+  main_category can change only if every existing variant has a size that the new one allows.
+
+PRICE AND SALE PRICE
+  price                Required, more than 0.
+  sale_price           Optional, more than 0 and lower than price. null means no discount.
+  discount_percentage  Calculated by the API. Never send it.
+  All variants of a product have the same price.
+  To start a discount, send sale_price. To end it, send sale_price: null.
+
+IMAGES
+  1 to 10 per product. The order of the list is the display order, and the first one is the cover.
+  They are replaced all together with PUT /api/v1/brands/me/products/{product_id}/images.
+
+VARIANTS
+  A variant is one size in one color, with its own stock.
+  A product always has at least one.
+  The same size and color cannot exist twice in a product.
+  The size of a variant cannot change. Delete it and add a new one.
+  Colors are free text. "Black" and "black" count as different, so suggest the colors already used.
+
+STOCK
+  The dashboard sees the exact number. Buyers only see whether a variant is in stock.
+  When every variant is at 0, the product is sold out. It stays visible on the brand's page.
+
+WHO CAN SEE A PRODUCT
+  Buyers see it only when ALL of these are true:
+    is_active is true         the brand's own switch, changed by the brand
+    hidden_by_admin is false  changed only by an admin
+    the brand is not suspended
+
+  On the dashboard, show three different states:
+    is_active false           "Not published", with a button to publish
+    hidden_by_admin true      "Hidden by Swipe", with hidden_reason and no button
+    otherwise                 "Published"
+  If both apply, show "Hidden by Swipe": publishing would not make the product visible.

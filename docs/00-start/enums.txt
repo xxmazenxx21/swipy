@@ -1,0 +1,43 @@
+ENUMS
+=====
+
+Fixed lists of values. Send them exactly as written here: upper and lower case matter.
+Any other value is a 422.
+
+ROLE
+  user      A buyer. Uses the mobile app.
+  brand     A brand owner. Signs up in the mobile app, works on the brand dashboard.
+  admin     Our team. Uses the admin panel. Cannot sign up.
+
+GENDER (of a product)
+  men
+  women
+  unisex
+
+MAIN_CATEGORY (of a product)
+  clothes
+  accessories
+  shoes
+
+  This is fixed for the whole platform. It is not the same as a brand's own categories, which have
+  free names and ids (see 03-categories).
+
+SIZE (of a variant)
+  The allowed sizes depend on the product's main_category:
+
+  clothes: XS, S, M, L, XL, XXL, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
+
+  shoes: 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
+
+  accessories: ONE_SIZE
+
+  Notes:
+    - Sizes are strings, also the numbers: "42", not 42.
+    - For clothes, the numbers are waist sizes (jeans and trousers).
+    - 32 to 44 are valid for both clothes and shoes, so a size alone does not tell you the category.
+    - Show ONE_SIZE as "One size".
+    - The API returns sizes from the smallest to the largest, in the order above.
+
+SHIPPING_METHOD (of a brand)
+  platform  Shipped by our shipping company. The default.
+  self      The brand ships its own orders.

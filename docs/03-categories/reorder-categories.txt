@@ -1,0 +1,70 @@
+REORDER CATEGORIES
+==================
+
+METHOD + URL
+  PUT /api/v1/brands/me/categories/order
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Body (JSON):
+    category_ids  required  Array of UUIDs: ALL of the brand's categories, in the new order.
+
+Example request body:
+{
+  "category_ids": [
+    "5487ce1e-af19-422a-99b8-a714e61a441c",
+    "e443df78-9558-467f-9ba9-1faf7a024204"
+  ]
+}
+
+RESPONSE
+  200 OK. All categories in the new order.
+
+Example response (200):
+[
+  {
+    "id": "5487ce1e-af19-422a-99b8-a714e61a441c",
+    "name": "Jeans",
+    "image_url": "https://cdn.example.com/cairo-threads/jeans.png",
+    "position": 0,
+    "products_count": 1,
+    "created_at": "2026-01-15T10:05:00.123456Z",
+    "updated_at": "2026-01-15T10:11:00.123456Z"
+  },
+  {
+    "id": "e443df78-9558-467f-9ba9-1faf7a024204",
+    "name": "Winter hoodies",
+    "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
+    "position": 1,
+    "products_count": 1,
+    "created_at": "2026-01-15T10:04:00.123456Z",
+    "updated_at": "2026-01-15T10:10:00.123456Z"
+  }
+]
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  422  "category_ids must contain every category of the brand exactly once"
+       The list changed somewhere else, such as another tab. Reload it and let the user try again.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Made for drag-and-drop. Each position becomes the index in the array: 0, 1, 2...
+  - If it fails, nothing changes.

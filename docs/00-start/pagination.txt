@@ -1,0 +1,48 @@
+PAGINATION
+==========
+
+Every list works the same way, except categories, which come as a plain array.
+
+REQUEST
+  limit   optional  Items per page, 1 to 100. Default 20.
+  offset  optional  Items to skip. Default 0.
+
+  Page 1: ?limit=20&offset=0
+  Page 2: ?limit=20&offset=20
+  Page n: offset = (n - 1) * limit
+
+RESPONSE
+  items   The items of this page. Empty after the last page, which is not an error.
+  total   How many items match, on all pages together.
+  limit   The limit that was used.
+  offset  The offset that was used.
+
+  There are more pages if offset + items.length < total.
+
+EXAMPLE
+  GET /api/v1/brands?limit=1&offset=1
+
+Example response (200):
+{
+  "items": [
+    {
+      "id": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+      "name": "Nile Wear",
+      "description": null,
+      "logo_url": null,
+      "address": "20 Corniche Rd, Alexandria",
+      "latitude": null,
+      "longitude": null,
+      "shipping_method": "platform",
+      "return_policy": null
+    }
+  ],
+  "total": 2,
+  "limit": 1,
+  "offset": 1
+}
+
+NOTES
+  - A limit above 100 is a 422, not a shorter page.
+  - Go back to offset 0 when the user changes a filter or the search text.
+  - If items are added while the user scrolls, an item can appear twice. Remove duplicates by id.

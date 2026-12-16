@@ -1,0 +1,39 @@
+AUTH FLOW
+=========
+
+For the mobile app, the brand dashboard and the admin panel. The dashboard and the admin panel start
+at step 2, because accounts are not created there.
+
+1. SIGN UP (mobile only)
+   POST /api/v1/auth/signup with role "user" (buyer) or "brand".
+   The response has both tokens and the user: the user is already logged in, so skip step 2.
+
+2. LOG IN
+   POST /api/v1/auth/login with email and password.
+   Save access_token and refresh_token.
+   Check user.role. If the account does not belong in your app, log out and say so.
+
+3. USE THE API
+   Send "Authorization: Bearer <access_token>" with every request that needs login.
+
+4. REFRESH, about every 15 minutes
+   A request returns 401 "Invalid or expired token":
+     a. If a refresh is already running, wait for it. Never start a second one.
+     b. POST /api/v1/auth/refresh with the refresh_token.
+     c. 200: replace BOTH tokens, then repeat the failed request once.
+     d. 401: delete both tokens and show the login screen.
+
+   Sending the same refresh token twice logs the user out on all devices.
+   Read 00-start/authentication.txt before you write this part.
+
+5. OPEN THE APP AGAIN
+   If there are saved tokens, call GET /api/v1/auth/me.
+     200: continue.
+     401: do step 4.
+     403 "Account is inactive": delete the tokens and show that the account is suspended.
+
+6. LOG OUT
+   POST /api/v1/auth/logout with the refresh_token.
+   Delete both tokens, whatever the response is.
+
+A user who does not open the app for 30 days has to log in again. Every refresh starts a new 30 days.

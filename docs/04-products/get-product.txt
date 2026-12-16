@@ -1,0 +1,75 @@
+GET ONE PRODUCT
+===============
+
+METHOD + URL
+  GET /api/v1/products/{product_id}
+
+WHO CALLS IT
+  Mobile app
+
+AUTH
+  None.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+
+RESPONSE
+  200 OK. The full product, with its brand, images and variants.
+
+Example response (200):
+{
+  "price": "850.00",
+  "sale_price": "680.00",
+  "discount_percentage": 20,
+  "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Black Hoodie",
+  "description": "Heavyweight cotton hoodie.",
+  "gender": "unisex",
+  "main_category": "clothes",
+  "brand": {
+    "id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+    "name": "Cairo Threads",
+    "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
+    "return_policy": "Returns accepted within 14 days, unworn."
+  },
+  "images": [
+    {
+      "id": "1846d424-c17c-4279-a3c6-612f48268673",
+      "url": "https://cdn.example.com/black-hoodie/front.png",
+      "position": 0
+    },
+    {
+      "id": "fcbd04c3-4021-4ef7-8ca5-a5a19e4d6e3c",
+      "url": "https://cdn.example.com/black-hoodie/back.png",
+      "position": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "b4862b21-fb97-4435-8856-1712e8e5216a",
+      "size": "M",
+      "color": "Black",
+      "in_stock": true
+    },
+    {
+      "id": "259f4329-e6f4-490b-9a16-4106cf6a659e",
+      "size": "L",
+      "color": "Black",
+      "in_stock": false
+    }
+  ]
+}
+
+ERRORS
+  404  "Product not found"
+       It does not exist, or it is not public right now. Show "This product is not available".
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Variants say in_stock: true or false. The exact stock is never public.
+  - Show brand.return_policy on the product page. It can be null.
+  - If sale_price is null, show only price. Otherwise show sale_price, with price crossed out and
+    discount_percentage as the label.

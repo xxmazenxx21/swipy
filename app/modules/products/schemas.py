@@ -107,7 +107,8 @@ class ProductCreate(BaseModel):
 class ProductUpdate(BaseModel):
     """Only the fields that are sent change. `sale_price: null` removes the discount.
 
-    Images and variants have their own endpoints.
+    Images and variants have their own endpoints. `hidden_by_admin` and `hidden_reason`
+    are ignored if sent: only an admin can change them.
     """
 
     category_id: uuid.UUID | None = None
@@ -166,6 +167,8 @@ class ProductResponse(_Prices):
     gender: Gender
     main_category: MainCategory
     is_active: bool
+    hidden_by_admin: bool
+    hidden_reason: str | None
     images: list[ImageResponse]
     variants: list[VariantResponse]
     created_at: datetime
@@ -181,6 +184,8 @@ class ProductListItem(_Prices):
     gender: Gender
     main_category: MainCategory
     is_active: bool
+    hidden_by_admin: bool
+    hidden_reason: str | None
     cover_image: str | None
     total_stock: int
     created_at: datetime
@@ -191,6 +196,7 @@ class PublicProductListItem(_Prices):
     id: uuid.UUID
     name: str
     cover_image: str | None
+    in_stock: bool
     available_sizes: list[Size]
 
 

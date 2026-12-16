@@ -1,0 +1,49 @@
+DATA TYPES
+==========
+
+MONEY
+  In Egyptian pounds (EGP).
+  Responses: always a string with 2 decimals: "850.00"
+  Requests:  a string or a number: "850.00", "850" or 850. More than 2 decimals is a 422.
+
+  It is a string so that you do not lose precision. Do not calculate with floats. Use a decimal
+  library, or convert to piasters (integers) first.
+
+IDS
+  UUIDs, as strings: "e3e70682-c209-4cac-a29f-6fbed82c07cd"
+  They have no order and no meaning. Brands, categories, products and variants are always
+  identified by their id.
+
+DATES AND TIMES
+  UTC, in ISO 8601: "2026-01-15T10:00:00.123456Z"
+  Convert to the user's time zone before showing them.
+
+PHONE NUMBERS
+  Egyptian mobile numbers only, starting with 010, 011, 012 or 015.
+  Requests:  "01012345678" or "+201012345678". No spaces or dashes, and Latin digits only (0-9).
+             Convert Arabic digits before sending.
+  Responses: always "+201012345678"
+
+EMAILS
+  Saved in lowercase. Login works with any case.
+
+COORDINATES
+  latitude:  number from -90 to 90
+  longitude: number from -180 to 180
+  Rounded to 6 decimals. Always send both or neither.
+
+IMAGES
+  Only http(s) URLs for now. There is no upload endpoint yet, so the image must already be online.
+
+TEXT
+  Spaces at the start and end are removed. In names (brand, category, product) and colors, repeated
+  spaces inside become one.
+
+PERCENTAGES
+  discount_percentage is a whole number from 0 to 100, calculated by the API. 0 means no discount.
+
+NULL AND MISSING FIELDS
+  Responses always include every field. A field without a value is null.
+  In PATCH requests there is a difference:
+    field not sent      stays as it is
+    field sent as null  is cleared, if the field is optional

@@ -1,0 +1,70 @@
+LIST A BRAND'S PRODUCTS
+=======================
+
+METHOD + URL
+  GET /api/v1/brands/{brand_id}/products
+
+WHO CALLS IT
+  Mobile app
+
+AUTH
+  None.
+
+REQUEST
+  Path parameters:
+    brand_id  required  UUID of the brand.
+  Query parameters:
+    category_id    optional  UUID of one of the brand's categories.
+    gender         optional  "men", "women" or "unisex".
+    main_category  optional  "clothes", "accessories" or "shoes".
+    on_sale        optional  true = has a sale_price, false = does not.
+    in_stock       optional  true = at least one variant in stock, false = sold out.
+    limit          optional  Integer, 1 to 100. Default 20.
+    offset         optional  Integer, 0 or more. Default 0.
+
+RESPONSE
+  200 OK. A page of products, newest first.
+
+Example response (200):
+{
+  "items": [
+    {
+      "price": "990.00",
+      "sale_price": null,
+      "discount_percentage": 0,
+      "id": "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9",
+      "name": "Slim Jeans",
+      "cover_image": "https://cdn.example.com/slim-jeans/front.png",
+      "in_stock": false,
+      "available_sizes": []
+    },
+    {
+      "price": "850.00",
+      "sale_price": "680.00",
+      "discount_percentage": 20,
+      "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+      "name": "Black Hoodie",
+      "cover_image": "https://cdn.example.com/black-hoodie/front.png",
+      "in_stock": true,
+      "available_sizes": [
+        "M"
+      ]
+    }
+  ],
+  "total": 2,
+  "limit": 20,
+  "offset": 0
+}
+
+ERRORS
+  404  "Brand not found"
+       The brand does not exist or is suspended.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Sold-out products are included by default, with in_stock: false and an empty available_sizes.
+    Show a "Sold out" label, or send in_stock=true to leave them out.
+  - available_sizes has only sizes in stock, from the smallest to the largest.
+  - gender=men returns only "men", not "unisex".
+  - Paginated. See 00-start/pagination.txt.

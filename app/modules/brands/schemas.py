@@ -73,5 +73,6 @@ class BrandResponse(BrandPublic):
 
     user_id: uuid.UUID
     is_active: bool
+    suspension_reason: str | None
     created_at: datetime
     updated_at: datetime

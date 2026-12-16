@@ -1,0 +1,85 @@
+LIST ALL BRANDS
+===============
+
+METHOD + URL
+  GET /api/v1/admin/brands
+
+WHO CALLS IT
+  Admin panel
+
+AUTH
+  Bearer access token. Role: admin.
+
+REQUEST
+  Query parameters:
+    is_active  optional  true = active, false = suspended.
+    search     optional  Part of the brand name.
+    limit      optional  Integer, 1 to 100. Default 20.
+    offset     optional  Integer, 0 or more. Default 0.
+
+RESPONSE
+  200 OK. A page of brands, newest first.
+
+Example response (200):
+{
+  "items": [
+    {
+      "id": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+      "name": "Nile Wear",
+      "description": null,
+      "logo_url": null,
+      "address": "20 Corniche Rd, Alexandria",
+      "latitude": null,
+      "longitude": null,
+      "shipping_method": "platform",
+      "return_policy": null,
+      "user_id": "85776e9a-dd84-439e-b154-5a137a1d5006",
+      "is_active": true,
+      "suspension_reason": null,
+      "created_at": "2026-01-15T10:03:00.123456Z",
+      "updated_at": "2026-01-15T10:03:00.123456Z",
+      "owner_email": "hi@nilewear.com",
+      "owner_phone": "+201212345678",
+      "products_count": 0
+    },
+    {
+      "id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+      "name": "Cairo Threads",
+      "description": "Organic cotton basics.",
+      "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
+      "address": "5 Brazil St, Zamalek, Cairo",
+      "latitude": 30.0626,
+      "longitude": 31.2197,
+      "shipping_method": "self",
+      "return_policy": "Returns accepted within 14 days, unworn.",
+      "user_id": "eb1167b3-67a9-4378-bc65-c1e582e2e662",
+      "is_active": true,
+      "suspension_reason": null,
+      "created_at": "2026-01-15T10:01:00.123456Z",
+      "updated_at": "2026-01-15T10:02:00.123456Z",
+      "owner_email": "owner@cairothreads.com",
+      "owner_phone": "+201112345678",
+      "products_count": 2
+    }
+  ],
+  "total": 2,
+  "limit": 20,
+  "offset": 0
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Includes suspended brands.
+  - products_count includes inactive and hidden products.
+  - Paginated. See 00-start/pagination.txt.

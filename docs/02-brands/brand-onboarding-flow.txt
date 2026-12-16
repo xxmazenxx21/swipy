@@ -1,0 +1,65 @@
+BRAND ONBOARDING FLOW
+=====================
+
+A brand starts on the mobile app and continues on the web dashboard.
+
+1. SIGN UP, on the MOBILE APP
+   POST /api/v1/auth/signup with role "brand".
+   This creates only the account, not the brand.
+   Then tell the user to open the web dashboard and log in there with the same email and password.
+
+2. LOG IN, on the DASHBOARD
+   POST /api/v1/auth/login
+   If user.role is not "brand", log out and explain that this site is for brands.
+
+3. CHECK THE PROFILE
+   GET /api/v1/brands/me, right after every login.
+     404 "Brand profile not found"   go to step 4
+     200 and is_active is true       open the dashboard
+     200 and is_active is false      show the suspended screen (see below)
+
+Example response (404):
+{
+  "detail": "Brand profile not found"
+}
+
+4. COMPLETE THE PROFILE
+   Show a form and send POST /api/v1/brands/me
+   Required: name, address. Everything else can be added later.
+   On 409 "Brand name already taken", show the message on the name field.
+
+   Until the profile exists, categories and products return
+   403 "Complete your brand profile first".
+
+5. ADD CATEGORIES, THEN PRODUCTS
+   A product needs a category, so create at least one category first.
+   The brand and its active products are public at once. There is no approval step.
+
+SUSPENDED BRANDS
+   An admin can suspend a brand. Then:
+     - The brand and its products disappear from the mobile app.
+     - GET /api/v1/brands/me still works, with is_active false and a suspension_reason.
+     - Every other dashboard request returns 403 "Brand is suspended", including editing the profile.
+
+   Show one screen with the reason and how to contact support. Handle the 403 everywhere, because a
+   brand can be suspended while its owner is using the dashboard.
+
+Example response (200, suspended brand):
+{
+  "id": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+  "name": "Nile Wear",
+  "description": null,
+  "logo_url": null,
+  "address": "20 Corniche Rd, Alexandria",
+  "latitude": null,
+  "longitude": null,
+  "shipping_method": "platform",
+  "return_policy": null,
+  "user_id": "85776e9a-dd84-439e-b154-5a137a1d5006",
+  "is_active": false,
+  "suspension_reason": "Selling counterfeit products",
+  "created_at": "2026-01-15T10:03:00.123456Z",
+  "updated_at": "2026-01-15T10:12:00.123456Z"
+}
+
+   This is different from a suspended ACCOUNT, where even login returns 403 "Account is inactive".

@@ -1,0 +1,66 @@
+HIDE OR UNHIDE A PRODUCT
+========================
+
+METHOD + URL
+  PATCH /api/v1/admin/products/{product_id}/visibility
+
+WHO CALLS IT
+  Admin panel
+
+AUTH
+  Bearer access token. Role: admin.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+  Body (JSON):
+    hidden  required  true = hide, false = unhide.
+    reason  optional  1 to 1000 characters. Required when hiding. Ignored and cleared otherwise.
+
+Example request body:
+{
+  "hidden": true,
+  "reason": "Photos contain another brand's logo"
+}
+
+RESPONSE
+  200 OK. The product after the change.
+
+Example response (200):
+{
+  "id": "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9",
+  "brand_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+  "brand_name": "Cairo Threads",
+  "name": "Slim Jeans",
+  "cover_image": "https://cdn.example.com/slim-jeans/front.png",
+  "price": "990.00",
+  "sale_price": null,
+  "discount_percentage": 0,
+  "gender": "men",
+  "main_category": "clothes",
+  "is_active": true,
+  "hidden_by_admin": true,
+  "hidden_reason": "Photos contain another brand's logo",
+  "created_at": "2026-01-15T10:07:00.123456Z",
+  "updated_at": "2026-01-15T10:13:00.123456Z"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  404  "Product not found"
+       Reload the list.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - A hidden product disappears from the mobile app at once. The brand still sees it on the
+    dashboard, with the reason, and cannot unhide it.
+  - Unhiding does not publish a product that the brand has switched off (is_active: false).
+  - A missing reason is a 422 with the message "Value error, reason is required when hiding".

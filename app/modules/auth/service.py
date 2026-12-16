@@ -72,7 +72,7 @@ async def refresh(db: AsyncSession, token: str) -> AuthResponse:
 
     if session.revoked_at is not None:
         # An already-used token came back: assume it was stolen, end every session.
-        await _revoke_all_sessions(db, user.id)
+        await revoke_all_sessions(db, user.id)
         await db.commit()
         raise unauthorized("Invalid refresh token")
 
@@ -116,7 +116,7 @@ def _issue_tokens(db: AsyncSession, user: User) -> AuthResponse:
     )
 
 
-async def _revoke_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
+async def revoke_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
     await db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))

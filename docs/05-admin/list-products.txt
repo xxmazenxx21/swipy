@@ -1,0 +1,82 @@
+LIST ALL PRODUCTS
+=================
+
+METHOD + URL
+  GET /api/v1/admin/products
+
+WHO CALLS IT
+  Admin panel
+
+AUTH
+  Bearer access token. Role: admin.
+
+REQUEST
+  Query parameters:
+    brand_id         optional  UUID of a brand.
+    is_active        optional  true or false. The brand's own switch.
+    hidden_by_admin  optional  true or false.
+    search           optional  Part of the product name.
+    limit            optional  Integer, 1 to 100. Default 20.
+    offset           optional  Integer, 0 or more. Default 0.
+
+RESPONSE
+  200 OK. A page of products, newest first.
+
+Example response (200):
+{
+  "items": [
+    {
+      "id": "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9",
+      "brand_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+      "brand_name": "Cairo Threads",
+      "name": "Slim Jeans",
+      "cover_image": "https://cdn.example.com/slim-jeans/front.png",
+      "price": "990.00",
+      "sale_price": null,
+      "discount_percentage": 0,
+      "gender": "men",
+      "main_category": "clothes",
+      "is_active": true,
+      "hidden_by_admin": true,
+      "hidden_reason": "Photos contain another brand's logo",
+      "created_at": "2026-01-15T10:07:00.123456Z",
+      "updated_at": "2026-01-15T10:13:00.123456Z"
+    },
+    {
+      "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+      "brand_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+      "brand_name": "Cairo Threads",
+      "name": "Black Hoodie",
+      "cover_image": "https://cdn.example.com/black-hoodie/model.png",
+      "price": "900.00",
+      "sale_price": null,
+      "discount_percentage": 0,
+      "gender": "unisex",
+      "main_category": "clothes",
+      "is_active": true,
+      "hidden_by_admin": false,
+      "hidden_reason": null,
+      "created_at": "2026-01-15T10:06:00.123456Z",
+      "updated_at": "2026-01-15T10:08:00.123456Z"
+    }
+  ],
+  "total": 2,
+  "limit": 20,
+  "offset": 0
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Includes inactive and hidden products, and products of suspended brands.
+  - Paginated. See 00-start/pagination.txt.

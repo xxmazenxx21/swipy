@@ -1,0 +1,59 @@
+CREATE A CATEGORY
+=================
+
+METHOD + URL
+  POST /api/v1/brands/me/categories
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Body (JSON):
+    name       required  1 to 100 characters. Unique within the brand.
+    image_url  required  http(s) URL of an image.
+    position   optional  Integer, 0 to 1000000. Default: after the last category.
+
+Example request body:
+{
+  "name": "Hoodies",
+  "image_url": "https://cdn.example.com/cairo-threads/hoodies.png"
+}
+
+RESPONSE
+  201 Created.
+
+Example response (201):
+{
+  "id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Hoodies",
+  "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
+  "position": 0,
+  "products_count": 0,
+  "created_at": "2026-01-15T10:04:00.123456Z",
+  "updated_at": "2026-01-15T10:04:00.123456Z"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  409  "Category name already exists"
+       Show the message on the name field.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Extra spaces in the name are removed.
+  - The name check is case-sensitive: "Hoodies" and "hoodies" are two different categories.

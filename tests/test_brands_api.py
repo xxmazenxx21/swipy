@@ -179,6 +179,18 @@ async def test_update_name_conflict(client: AsyncClient) -> None:
     assert response.json()["name"] == "CAIRO threads"
 
 
+async def test_suspended_brand_can_read_but_not_edit_its_profile(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    headers = await signup(client)
+    brand = (await client.post("/brands/me", json=PROFILE, headers=headers)).json()
+    await suspend(db, brand["id"])
+    response = await client.get("/brands/me", headers=headers)
+    assert (response.status_code, response.json()["is_active"]) == (200, False)
+    response = await client.patch("/brands/me", json={"name": "New"}, headers=headers)
+    assert (response.status_code, response.json()["detail"]) == (403, "Brand is suspended")
+
+
 # --- get_current_brand ---
 
 
@@ -245,7 +257,14 @@ async def test_public_list(client: AsyncClient, db: AsyncSession) -> None:
 
 @pytest.mark.parametrize(
     "params",
-    [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"offset": 10**30}, {"search": "\x00"}, {"search": "a" * 121}],
+    [
+        {"limit": 0},
+        {"limit": 101},
+        {"offset": -1},
+        {"offset": 10**30},
+        {"search": "\x00"},
+        {"search": "a" * 121},
+    ],
 )
 async def test_public_list_invalid_params(client: AsyncClient, params: dict[str, Any]) -> None:
     assert (await client.get("/brands", params=params)).status_code == 422
@@ -267,4 +286,4 @@ async def test_public_responses_hide_private_fields(client: AsyncClient) -> None
     detail = (await client.get(f"/brands/{brand['id']}")).json()
     listed = (await client.get("/brands")).json()["items"][0]
     assert detail == listed
-    assert not {"user_id", "is_active"} & detail.keys()
+    assert not {"user_id", "is_active", "suspension_reason"} & detail.keys()

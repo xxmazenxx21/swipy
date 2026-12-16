@@ -1,0 +1,40 @@
+GET ONE BRAND
+=============
+
+METHOD + URL
+  GET /api/v1/brands/{brand_id}
+
+WHO CALLS IT
+  Mobile app
+
+AUTH
+  None.
+
+REQUEST
+  Path parameters:
+    brand_id  required  UUID of the brand.
+
+RESPONSE
+  200 OK.
+
+Example response (200):
+{
+  "id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+  "name": "Cairo Threads",
+  "description": "Organic cotton basics.",
+  "logo_url": "https://cdn.example.com/cairo-threads/logo.png",
+  "address": "5 Brazil St, Zamalek, Cairo",
+  "latitude": 30.0626,
+  "longitude": 31.2197,
+  "shipping_method": "self",
+  "return_policy": "Returns accepted within 14 days, unworn."
+}
+
+ERRORS
+  404  "Brand not found"
+       The brand does not exist or is suspended. Show "This brand is not available" and go back.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - For the brand page, also call GET /brands/{brand_id}/categories and GET /brands/{brand_id}/products.

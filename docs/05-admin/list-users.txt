@@ -1,0 +1,62 @@
+LIST ALL USERS
+==============
+
+METHOD + URL
+  GET /api/v1/admin/users
+
+WHO CALLS IT
+  Admin panel
+
+AUTH
+  Bearer access token. Role: admin.
+
+REQUEST
+  Query parameters:
+    role       optional  "user", "brand" or "admin".
+    is_active  optional  true = active, false = suspended.
+    search     optional  Part of the email, name or phone.
+    limit      optional  Integer, 1 to 100. Default 20.
+    offset     optional  Integer, 0 or more. Default 0.
+
+RESPONSE
+  200 OK. A page of users, newest first.
+
+Example response (200):
+{
+  "items": [
+    {
+      "id": "e3e70682-c209-4cac-a29f-6fbed82c07cd",
+      "email": "mona@example.com",
+      "name": "Mona Ali",
+      "phone": "+201012345678",
+      "avatar_url": null,
+      "address": "12 Tahrir St, Dokki, Giza",
+      "latitude": 30.0384,
+      "longitude": 31.2109,
+      "role": "user",
+      "is_active": true,
+      "created_at": "2026-01-15T10:00:00.123456Z",
+      "updated_at": "2026-01-15T10:00:00.123456Z",
+      "suspension_reason": null
+    }
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - phone can be null, for admins only.
+  - Paginated. See 00-start/pagination.txt.

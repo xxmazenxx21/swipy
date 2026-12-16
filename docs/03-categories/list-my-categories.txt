@@ -1,0 +1,57 @@
+LIST MY CATEGORIES
+==================
+
+METHOD + URL
+  GET /api/v1/brands/me/categories
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  No parameters and no body.
+
+RESPONSE
+  200 OK. All categories, ordered by position.
+
+Example response (200):
+[
+  {
+    "id": "e443df78-9558-467f-9ba9-1faf7a024204",
+    "name": "Hoodies",
+    "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
+    "position": 0,
+    "products_count": 1,
+    "created_at": "2026-01-15T10:04:00.123456Z",
+    "updated_at": "2026-01-15T10:04:00.123456Z"
+  },
+  {
+    "id": "5487ce1e-af19-422a-99b8-a714e61a441c",
+    "name": "Jeans",
+    "image_url": "https://cdn.example.com/cairo-threads/jeans.png",
+    "position": 1,
+    "products_count": 1,
+    "created_at": "2026-01-15T10:05:00.123456Z",
+    "updated_at": "2026-01-15T10:05:00.123456Z"
+  }
+]
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+
+NOTES
+  - Not paginated: the response is a plain array.
+  - products_count includes inactive and hidden products.

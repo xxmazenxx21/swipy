@@ -1,0 +1,108 @@
+UPDATE A PRODUCT
+================
+
+METHOD + URL
+  PATCH /api/v1/brands/me/products/{product_id}
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+  Body (JSON, send only the fields that change):
+    category_id    optional  UUID of one of the brand's own categories. Cannot be null.
+    name           optional  1 to 200 characters. Cannot be null.
+    description    optional  Up to 5000 characters. null clears it.
+    price          optional  Money, more than 0. Cannot be null.
+    sale_price     optional  Money, lower than price. null removes the discount.
+    gender         optional  "men", "women" or "unisex". Cannot be null.
+    main_category  optional  "clothes", "accessories" or "shoes". Cannot be null.
+    is_active      optional  Boolean. Cannot be null.
+
+Example request body:
+{
+  "price": "900.00",
+  "sale_price": null
+}
+
+RESPONSE
+  200 OK. The full product after the change.
+
+Example response (200):
+{
+  "price": "900.00",
+  "sale_price": null,
+  "discount_percentage": 0,
+  "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Black Hoodie",
+  "description": "Heavyweight cotton hoodie.",
+  "gender": "unisex",
+  "main_category": "clothes",
+  "is_active": true,
+  "hidden_by_admin": false,
+  "hidden_reason": null,
+  "images": [
+    {
+      "id": "1846d424-c17c-4279-a3c6-612f48268673",
+      "url": "https://cdn.example.com/black-hoodie/front.png",
+      "position": 0
+    },
+    {
+      "id": "fcbd04c3-4021-4ef7-8ca5-a5a19e4d6e3c",
+      "url": "https://cdn.example.com/black-hoodie/back.png",
+      "position": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "b4862b21-fb97-4435-8856-1712e8e5216a",
+      "size": "M",
+      "color": "Black",
+      "stock": 12,
+      "sku": "BH-M-BLK"
+    },
+    {
+      "id": "259f4329-e6f4-490b-9a16-4106cf6a659e",
+      "size": "L",
+      "color": "Black",
+      "stock": 0,
+      "sku": null
+    }
+  ],
+  "created_at": "2026-01-15T10:06:00.123456Z",
+  "updated_at": "2026-01-15T10:08:00.123456Z"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  404  "Product not found"
+       It was deleted, or it is not this brand's. Reload the list.
+  422  "Invalid category"
+       The category does not exist or is not this brand's. Reload the categories.
+  422  "sale_price (120.00) must be lower than price (100.00)"
+       Show the message on the price fields. The numbers are the prices after the change.
+  422  "These variants have sizes not allowed for shoes: M / Black, L / Black. Allowed sizes: 32, 33, 34, ..."
+       Show the message. Those variants must be deleted before changing main_category.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Images and variants are changed with their own endpoints.
+  - Lowering price below the current sale_price is an error. Send both fields together.
+  - hidden_by_admin, hidden_reason and discount_percentage are ignored if sent.

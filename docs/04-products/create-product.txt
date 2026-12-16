@@ -1,0 +1,132 @@
+CREATE A PRODUCT
+================
+
+METHOD + URL
+  POST /api/v1/brands/me/products
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Body (JSON):
+    category_id    required  UUID of one of the brand's own categories.
+    name           required  1 to 200 characters.
+    description    optional  Up to 5000 characters.
+    price          required  Money, more than 0. Up to 2 decimals, up to 99999999.99.
+    sale_price     optional  Money, more than 0 and lower than price.
+    gender         required  "men", "women" or "unisex".
+    main_category  required  "clothes", "accessories" or "shoes".
+    is_active      optional  Boolean. Default true. false saves it without publishing.
+    images         required  Array of 1 to 10 http(s) URLs. The first one is the cover.
+    variants       required  Array of at least 1 variant. Each one has:
+                               size    required  Must match main_category.
+                               color   required  1 to 50 characters.
+                               stock   required  Integer, 0 to 1000000.
+                               sku     optional  1 to 64 characters.
+
+Example request body:
+{
+  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Black Hoodie",
+  "description": "Heavyweight cotton hoodie.",
+  "price": "850.00",
+  "sale_price": "680.00",
+  "gender": "unisex",
+  "main_category": "clothes",
+  "is_active": true,
+  "images": [
+    "https://cdn.example.com/black-hoodie/front.png",
+    "https://cdn.example.com/black-hoodie/back.png"
+  ],
+  "variants": [
+    {
+      "size": "M",
+      "color": "Black",
+      "stock": 12,
+      "sku": "BH-M-BLK"
+    },
+    {
+      "size": "L",
+      "color": "Black",
+      "stock": 0
+    }
+  ]
+}
+
+RESPONSE
+  201 Created. The full product.
+
+Example response (201):
+{
+  "price": "850.00",
+  "sale_price": "680.00",
+  "discount_percentage": 20,
+  "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
+  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "name": "Black Hoodie",
+  "description": "Heavyweight cotton hoodie.",
+  "gender": "unisex",
+  "main_category": "clothes",
+  "is_active": true,
+  "hidden_by_admin": false,
+  "hidden_reason": null,
+  "images": [
+    {
+      "id": "1846d424-c17c-4279-a3c6-612f48268673",
+      "url": "https://cdn.example.com/black-hoodie/front.png",
+      "position": 0
+    },
+    {
+      "id": "fcbd04c3-4021-4ef7-8ca5-a5a19e4d6e3c",
+      "url": "https://cdn.example.com/black-hoodie/back.png",
+      "position": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "b4862b21-fb97-4435-8856-1712e8e5216a",
+      "size": "M",
+      "color": "Black",
+      "stock": 12,
+      "sku": "BH-M-BLK"
+    },
+    {
+      "id": "259f4329-e6f4-490b-9a16-4106cf6a659e",
+      "size": "L",
+      "color": "Black",
+      "stock": 0,
+      "sku": null
+    }
+  ],
+  "created_at": "2026-01-15T10:06:00.123456Z",
+  "updated_at": "2026-01-15T10:06:00.123456Z"
+}
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  422  "Invalid category"
+       The category does not exist or is not this brand's. Reload the categories.
+  422  "Size not allowed for shoes: M. Allowed sizes: 32, 33, 34, ..."
+       Offer only the sizes of the chosen main_category (see product-rules.txt).
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - Everything is saved together. If anything is invalid, nothing is created.
+  - The same size and color twice in variants is a 422.
+  - discount_percentage is calculated by the API and ignored if sent.
+  - All the rules are in product-rules.txt.

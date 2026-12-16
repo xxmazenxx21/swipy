@@ -18,6 +18,8 @@ Generate each JWT secret with `openssl rand -hex 32`. The app won't start withou
 
 Run the tests with `uv run pytest` (the database must be up).
 
+Frontend developers: start with [docs/README.txt](docs/README.txt).
+
 - Health: http://localhost:8000/api/v1/health
 - API docs: http://localhost:8000/docs
 

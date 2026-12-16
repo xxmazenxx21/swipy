@@ -1,0 +1,65 @@
+WHICH CLIENT USES WHICH ENDPOINT
+================================
+
+MOBILE APP (buyers, and brands only to sign up)
+  Account
+    POST    /api/v1/auth/signup
+    POST    /api/v1/auth/login
+    POST    /api/v1/auth/refresh
+    POST    /api/v1/auth/logout
+    GET     /api/v1/auth/me
+  Marketplace (no login needed)
+    GET     /api/v1/brands
+    GET     /api/v1/brands/{brand_id}
+    GET     /api/v1/brands/{brand_id}/categories
+    GET     /api/v1/brands/{brand_id}/products
+    GET     /api/v1/products/{product_id}
+
+BRAND DASHBOARD (web, role: brand)
+  Account
+    POST    /api/v1/auth/login
+    POST    /api/v1/auth/refresh
+    POST    /api/v1/auth/logout
+    GET     /api/v1/auth/me
+  Brand profile
+    POST    /api/v1/brands/me
+    GET     /api/v1/brands/me
+    PATCH   /api/v1/brands/me
+  Categories
+    POST    /api/v1/brands/me/categories
+    GET     /api/v1/brands/me/categories
+    GET     /api/v1/brands/me/categories/{category_id}
+    PATCH   /api/v1/brands/me/categories/{category_id}
+    DELETE  /api/v1/brands/me/categories/{category_id}
+    PUT     /api/v1/brands/me/categories/order
+  Products
+    POST    /api/v1/brands/me/products
+    GET     /api/v1/brands/me/products
+    GET     /api/v1/brands/me/products/{product_id}
+    PATCH   /api/v1/brands/me/products/{product_id}
+    DELETE  /api/v1/brands/me/products/{product_id}
+    PUT     /api/v1/brands/me/products/{product_id}/images
+    POST    /api/v1/brands/me/products/{product_id}/variants
+    PATCH   /api/v1/brands/me/products/{product_id}/variants/{variant_id}
+    DELETE  /api/v1/brands/me/products/{product_id}/variants/{variant_id}
+
+ADMIN PANEL (web, role: admin)
+  Account
+    POST    /api/v1/auth/login
+    POST    /api/v1/auth/refresh
+    POST    /api/v1/auth/logout
+    GET     /api/v1/auth/me
+  Moderation
+    GET     /api/v1/admin/brands
+    PATCH   /api/v1/admin/brands/{brand_id}/status
+    GET     /api/v1/admin/products
+    PATCH   /api/v1/admin/products/{product_id}/visibility
+    GET     /api/v1/admin/users
+    PATCH   /api/v1/admin/users/{user_id}/status
+
+MONITORING
+    GET     /api/v1/health
+
+NOTES
+  - Admin accounts are created by the backend team. There is no endpoint for it.
+  - The dashboard can use the public endpoints to preview what buyers see.

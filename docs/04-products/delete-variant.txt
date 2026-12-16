@@ -1,0 +1,44 @@
+DELETE A VARIANT
+================
+
+METHOD + URL
+  DELETE /api/v1/brands/me/products/{product_id}/variants/{variant_id}
+
+WHO CALLS IT
+  Brand dashboard
+
+AUTH
+  Bearer access token. Role: brand, with a completed profile that is not suspended.
+
+REQUEST
+  Path parameters:
+    product_id  required  UUID of the product.
+    variant_id  required  UUID of the variant.
+
+RESPONSE
+  204 No content. The response has no body.
+
+ERRORS
+  401  "Not authenticated"
+       The Authorization header is missing. Send the user to login.
+  401  "Invalid or expired token"
+       Call /auth/refresh once, then repeat the request (see 00-start/authentication.txt).
+  403  "Account is inactive"
+       The account is suspended. Delete the saved tokens and show "Your account is suspended. Contact support."
+  403  "Insufficient permissions"
+       The user is logged in with the wrong kind of account. Do not retry.
+  403  "Complete your brand profile first"
+       Show the "complete your profile" screen.
+  403  "Brand is suspended"
+       Show the suspended screen. Get the reason from GET /brands/me.
+  404  "Product not found"
+       It was deleted, or it is not this brand's. Reload the list.
+  404  "Variant not found"
+       It was deleted, or it belongs to another product. Reload the product.
+  422  "A product must keep at least one variant"
+       Show the message. Disable the delete button when only one variant is left.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - To stop selling a variant without deleting it, set its stock to 0.

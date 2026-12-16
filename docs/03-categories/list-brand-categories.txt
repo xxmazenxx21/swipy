@@ -1,0 +1,45 @@
+LIST A BRAND'S CATEGORIES
+=========================
+
+METHOD + URL
+  GET /api/v1/brands/{brand_id}/categories
+
+WHO CALLS IT
+  Mobile app
+
+AUTH
+  None.
+
+REQUEST
+  Path parameters:
+    brand_id  required  UUID of the brand.
+
+RESPONSE
+  200 OK. All categories, ordered by position.
+
+Example response (200):
+[
+  {
+    "id": "5487ce1e-af19-422a-99b8-a714e61a441c",
+    "name": "Jeans",
+    "image_url": "https://cdn.example.com/cairo-threads/jeans.png",
+    "position": 0
+  },
+  {
+    "id": "e443df78-9558-467f-9ba9-1faf7a024204",
+    "name": "Winter hoodies",
+    "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
+    "position": 1
+  }
+]
+
+ERRORS
+  404  "Brand not found"
+       The brand does not exist or is suspended.
+  422  (list of invalid fields)
+       A path or query parameter is invalid. This is a bug in the client, not a user mistake.
+
+NOTES
+  - Not paginated: the response is a plain array.
+  - A category can be empty. To show its products, call
+    GET /brands/{brand_id}/products?category_id=...

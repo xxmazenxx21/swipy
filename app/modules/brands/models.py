@@ -48,6 +48,7 @@ class Brand(UUIDMixin, TimestampMixin, Base):
     )
     return_policy: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    suspension_reason: Mapped[str | None] = mapped_column(Text)  # set by an admin
 
     user: Mapped["User"] = relationship(back_populates="brand", lazy="raise")
     categories: Mapped[list["BrandCategory"]] = relationship(

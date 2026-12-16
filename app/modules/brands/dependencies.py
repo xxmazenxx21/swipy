@@ -23,6 +23,5 @@ async def get_current_brand(
     brand = await service.get_by_user_id(db, current_user.id)
     if brand is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Complete your brand profile first")
-    if not brand.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Brand is suspended")
+    service.ensure_active(brand)
     return brand

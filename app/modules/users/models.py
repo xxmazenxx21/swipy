@@ -38,6 +38,7 @@ class User(UUIDMixin, TimestampMixin, Base):
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     role: Mapped[Role] = mapped_column(pg_enum(Role, "user_role"))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    suspension_reason: Mapped[str | None] = mapped_column(Text)  # set by an admin
 
     brand: Mapped["Brand | None"] = relationship(  # only for role=brand
         back_populates="user",

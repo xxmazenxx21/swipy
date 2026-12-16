@@ -1,0 +1,73 @@
+SIGN UP
+=======
+
+METHOD + URL
+  POST /api/v1/auth/signup
+
+WHO CALLS IT
+  Mobile app (buyers and brands)
+
+AUTH
+  None.
+
+REQUEST
+  Body (JSON):
+    email       required  Valid email. Saved in lowercase.
+    password    required  8 to 128 characters, with at least one letter and one digit.
+    name        required  1 to 120 characters. Full name of the person.
+    phone       required  Egyptian mobile: 01XXXXXXXXX or +201XXXXXXXXX.
+    role        required  "user" for a buyer, "brand" for a brand owner.
+    avatar_url  optional  http(s) URL of an image.
+    address     optional  1 to 500 characters.
+    latitude    optional  Number, -90 to 90. Send it together with longitude.
+    longitude   optional  Number, -180 to 180. Send it together with latitude.
+
+Example request body:
+{
+  "email": "mona@example.com",
+  "password": "secret123",
+  "name": "Mona Ali",
+  "phone": "01012345678",
+  "role": "user",
+  "address": "12 Tahrir St, Dokki, Giza",
+  "latitude": 30.0384,
+  "longitude": 31.2109
+}
+
+RESPONSE
+  201 Created. The user is logged in right away: save both tokens.
+
+Example response (201):
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer",
+  "user": {
+    "id": "e3e70682-c209-4cac-a29f-6fbed82c07cd",
+    "email": "mona@example.com",
+    "name": "Mona Ali",
+    "phone": "+201012345678",
+    "avatar_url": null,
+    "address": "12 Tahrir St, Dokki, Giza",
+    "latitude": 30.0384,
+    "longitude": 31.2109,
+    "role": "user",
+    "is_active": true,
+    "created_at": "2026-01-15T10:00:00.123456Z",
+    "updated_at": "2026-01-15T10:00:00.123456Z"
+  }
+}
+
+ERRORS
+  409  "Email already registered"
+       Show the message on the email field and offer login.
+  409  "Phone already registered"
+       Show the message on the phone field.
+  422  (list of invalid fields)
+       One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
+
+NOTES
+  - The phone always comes back as +201XXXXXXXXX, whatever format was sent.
+  - Signing up with role "brand" creates only the account. The brand profile is created later
+    on the web dashboard (see 02-brands/brand-onboarding-flow.txt).
+  - Admin accounts cannot sign up. The backend team creates them.

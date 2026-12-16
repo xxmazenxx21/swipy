@@ -28,6 +28,11 @@ async def get_own_brand(db: AsyncSession, user_id: uuid.UUID) -> Brand:
     return brand
 
 
+def ensure_active(brand: Brand) -> None:
+    if not brand.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Brand is suspended")
+
+
 async def create_brand(db: AsyncSession, user_id: uuid.UUID, data: BrandCreate) -> Brand:
     brand = Brand(user_id=user_id, **_column_values(data.model_dump()))
     db.add(brand)
@@ -38,6 +43,7 @@ async def create_brand(db: AsyncSession, user_id: uuid.UUID, data: BrandCreate) 
 
 async def update_brand(db: AsyncSession, user_id: uuid.UUID, data: BrandUpdate) -> Brand:
     brand = await get_own_brand(db, user_id)
+    ensure_active(brand)
     for field, value in _column_values(data.model_dump(exclude_unset=True)).items():
         setattr(brand, field, value)
     async with conflicts_as_409(db, _CONFLICTS):

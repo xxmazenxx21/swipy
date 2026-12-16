@@ -8,65 +8,17 @@ from sqlalchemy import event, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.models import Product, ProductImage, ProductVariant
-from tests.helpers import Headers, assert_conflict, brand_with_profile, signup, suspend
-
-URL = "/brands/me/products"
-COVER = "https://cdn.example.com/cover.png"
-BACK = "https://cdn.example.com/back.png"
-
-
-class Shop:
-    """A brand with one category, and shortcuts for its products."""
-
-    def __init__(self, client: AsyncClient, headers: Headers, brand_id: str) -> None:
-        self.client = client
-        self.headers = headers
-        self.brand_id = brand_id
-        self.category_id = ""
-
-    async def send(self, method: str, path: str = "", json: Any = None, **kw: Any) -> Response:
-        return await self.client.request(
-            method, URL + path, json=json, headers=self.headers, **kw
-        )
-
-    async def add_category(self, name: str) -> str:
-        response = await self.client.post(
-            "/brands/me/categories",
-            json={"name": name, "image_url": COVER},
-            headers=self.headers,
-        )
-        return response.json()["id"]
-
-    def body(self, **overrides: Any) -> dict[str, Any]:
-        return {
-            "category_id": self.category_id,
-            "name": "Black Hoodie",
-            "price": "100",
-            "gender": "unisex",
-            "main_category": "clothes",
-            "images": [COVER, BACK],
-            "variants": [
-                {"size": "L", "color": "Black", "stock": 2},
-                {"size": "M", "color": "Black", "stock": 3, "sku": "BH-M"},
-            ],
-            **overrides,
-        }
-
-    async def create(self, **overrides: Any) -> dict[str, Any]:
-        response = await self.send("POST", json=self.body(**overrides))
-        assert response.status_code == 201, response.text
-        return response.json()
-
-    async def get(self, product_id: str) -> dict[str, Any]:
-        response = await self.send("GET", f"/{product_id}")
-        assert response.status_code == 200, response.text
-        return response.json()
-
-
-async def open_shop(client: AsyncClient, n: int = 1) -> Shop:
-    shop = Shop(client, *await brand_with_profile(client, n))
-    shop.category_id = await shop.add_category("Hoodies")
-    return shop
+from tests.helpers import (
+    BACK,
+    COVER,
+    PRODUCTS_URL as URL,
+    Shop,
+    assert_conflict,
+    open_shop,
+    signup,
+    suspend,
+    variant,
+)
 
 
 @pytest.fixture
@@ -78,10 +30,6 @@ def assert_unprocessable(response: Response, *texts: str) -> None:
     assert response.status_code == 422, response.text
     for text in texts:
         assert text in response.text
-
-
-def variant(**overrides: Any) -> dict[str, Any]:
-    return {"size": "S", "color": "Black", "stock": 1, **overrides}
 
 
 # --- Access and ownership ---
@@ -489,8 +437,12 @@ async def test_public_list(client: AsyncClient, shop: Shop, db: AsyncSession) ->
         "price": "100.00",
         "sale_price": "75.00",
         "discount_percentage": 25,
+        "in_stock": True,
         "available_sizes": ["S", "XL", "28", "32"],  # in stock, unique, smallest first
     }
+    # Sold-out products stay visible by default.
+    assert page["items"][1]["name"] == "Sold out"
+    assert page["items"][1]["in_stock"] is False
     assert page["items"][1]["available_sizes"] == []
 
     async def listed(**params: Any) -> list[str]:
@@ -501,6 +453,8 @@ async def test_public_list(client: AsyncClient, shop: Shop, db: AsyncSession) ->
     assert await listed(gender="men") == ["Jeans"]
     assert await listed(on_sale=False) == ["Sold out"]
     assert await listed(main_category="shoes") == []
+    assert await listed(in_stock=True) == ["Jeans"]
+    assert await listed(in_stock=False) == ["Sold out"]
     assert await listed(category_id=shop.category_id) == ["Jeans", "Sold out"]
 
     await suspend(db, shop.brand_id)
