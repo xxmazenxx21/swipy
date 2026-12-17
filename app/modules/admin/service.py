@@ -65,9 +65,18 @@ async def list_brands(
 async def set_brand_status(
     db: AsyncSession, brand_id: uuid.UUID, data: StatusUpdate
 ) -> Row[Any]:
+    # The owner is locked first, so they cannot be suspended while this is running.
+    owner = await db.scalar(
+        select(User)
+        .join(User.brand)
+        .where(Brand.id == brand_id)
+        .with_for_update(read=True, of=User)
+    )
     brand = await db.get(Brand, brand_id)
-    if brand is None:
+    if owner is None or brand is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Brand not found")
+    if data.is_active and not owner.is_active:
+        raise unprocessable("Reactivate the owner account first")
     brand.is_active = data.is_active
     brand.suspension_reason = None if data.is_active else data.reason
     await db.commit()

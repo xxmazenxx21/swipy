@@ -28,20 +28,20 @@ RESPONSE
 
 Example response (200):
 {
-  "id": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+  "id": "1b6bb96f-7fd7-4454-90dc-91d43641853b",
   "name": "Nile Wear",
   "description": null,
   "logo_url": null,
   "shipping_method": "platform",
   "return_policy": null,
-  "user_id": "85776e9a-dd84-439e-b154-5a137a1d5006",
+  "user_id": "d3e71931-c49e-41ce-9124-7ba503c9af6f",
   "address": "20 Corniche Rd, Alexandria",
   "latitude": null,
   "longitude": null,
   "is_active": false,
   "suspension_reason": "Selling counterfeit products",
-  "created_at": "2026-01-15T10:04:00.123456Z",
-  "updated_at": "2026-01-15T10:13:00.123456Z",
+  "created_at": "2026-01-15T10:00:00.123456Z",
+  "updated_at": "2026-01-20T16:30:00.654321Z",
   "owner_email": "hi@nilewear.com",
   "owner_phone": "+201212345678",
   "products_count": 0
@@ -58,6 +58,9 @@ ERRORS
        The user is logged in with the wrong kind of account. Do not retry.
   404  "Brand not found"
        Reload the list.
+  422  "Reactivate the owner account first"
+       The brand's owner is suspended. Show the message, with a button that calls
+       PATCH /admin/users/{user_id}/status (user_id is in the brand), then send this request again.
   422  (list of invalid fields)
        One or more fields are invalid. "detail" is a list: show each message next to its field (see 00-start/errors.txt).
 
@@ -66,5 +69,5 @@ NOTES
   - The brand owner can read the reason on the dashboard, so write it for them.
   - The owner can still log in, but can only read their profile. To block the login too, suspend the
     user with PATCH /admin/users/{user_id}/status (user_id is in the response).
-  - Reactivating a brand does not reactivate a suspended owner.
+  - A brand cannot be reactivated while its owner is suspended. Reactivate the owner first.
   - A missing reason is a 422 with the message "Value error, reason is required when suspending".

@@ -29,7 +29,7 @@ REQUEST
 
 Example request body:
 {
-  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "category_id": "9fa2a702-6bc6-4876-998b-f9fe9b0cae2a",
   "name": "Black Hoodie",
   "description": "Heavyweight cotton hoodie.",
   "price": "850.00",
@@ -64,8 +64,8 @@ Example response (201):
   "price": "850.00",
   "sale_price": "680.00",
   "discount_percentage": 20,
-  "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
-  "category_id": "e443df78-9558-467f-9ba9-1faf7a024204",
+  "id": "ce34ed97-c01a-43f3-ab03-7fe1e3945105",
+  "category_id": "9fa2a702-6bc6-4876-998b-f9fe9b0cae2a",
   "name": "Black Hoodie",
   "description": "Heavyweight cotton hoodie.",
   "gender": "unisex",
@@ -75,34 +75,34 @@ Example response (201):
   "hidden_reason": null,
   "images": [
     {
-      "id": "1846d424-c17c-4279-a3c6-612f48268673",
+      "id": "c8b99dee-bb00-4896-b632-8f835c0f14bb",
       "url": "https://cdn.example.com/black-hoodie/front.png",
       "position": 0
     },
     {
-      "id": "fcbd04c3-4021-4ef7-8ca5-a5a19e4d6e3c",
+      "id": "bcc5e701-449a-482b-826c-a45b0e4ecc5e",
       "url": "https://cdn.example.com/black-hoodie/back.png",
       "position": 1
     }
   ],
   "variants": [
     {
-      "id": "b4862b21-fb97-4435-8856-1712e8e5216a",
+      "id": "5f4a6869-2da2-48b9-b162-6ff1f6150a33",
       "size": "M",
       "color": "Black",
       "stock": 12,
       "sku": "BH-M-BLK"
     },
     {
-      "id": "259f4329-e6f4-490b-9a16-4106cf6a659e",
+      "id": "449e1cea-f3e4-4fa1-ba31-e08101a98efd",
       "size": "L",
       "color": "Black",
       "stock": 0,
       "sku": null
     }
   ],
-  "created_at": "2026-01-15T10:07:00.123456Z",
-  "updated_at": "2026-01-15T10:07:00.123456Z"
+  "created_at": "2026-01-15T10:00:00.123456Z",
+  "updated_at": "2026-01-15T10:00:00.123456Z"
 }
 
 ERRORS

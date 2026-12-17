@@ -182,6 +182,8 @@ where they are.
        The list changed somewhere else. Reload it and let the user try again.
   "Admin accounts cannot be suspended"
        Hide the suspend button for admins.
+  "Reactivate the owner account first"
+       Admin panel: the brand's owner is suspended. Offer to reactivate the owner, then the brand.
 
 422, inside the list, in "msg" after "Value error, "
   "Password must contain at least one letter and one digit"

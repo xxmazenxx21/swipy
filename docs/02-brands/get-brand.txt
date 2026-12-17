@@ -19,7 +19,7 @@ RESPONSE
 
 Example response (200):
 {
-  "id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+  "id": "491ac858-c663-4b2a-a28e-59c6e592f09c",
   "name": "Cairo Threads",
   "description": "Organic cotton basics.",
   "logo_url": "https://cdn.example.com/cairo-threads/logo.png",

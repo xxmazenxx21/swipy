@@ -20,13 +20,13 @@ RESPONSE
 Example response (200):
 [
   {
-    "id": "5487ce1e-af19-422a-99b8-a714e61a441c",
+    "id": "4774c778-6125-4b73-ba18-03601868b05e",
     "name": "Jeans",
     "image_url": "https://cdn.example.com/cairo-threads/jeans.png",
     "position": 0
   },
   {
-    "id": "e443df78-9558-467f-9ba9-1faf7a024204",
+    "id": "9fa2a702-6bc6-4876-998b-f9fe9b0cae2a",
     "name": "Winter hoodies",
     "image_url": "https://cdn.example.com/cairo-threads/hoodies.png",
     "position": 1

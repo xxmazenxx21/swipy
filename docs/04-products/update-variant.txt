@@ -29,7 +29,7 @@ RESPONSE
 
 Example response (200):
 {
-  "id": "8d723104-f773-43c1-b458-a748e9bb17bc",
+  "id": "7789a7b0-db0d-420c-8737-4fb9e8f1b5dd",
   "size": "XL",
   "color": "Off White",
   "stock": 20,

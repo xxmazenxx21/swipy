@@ -26,8 +26,8 @@ Example response (200):
 {
   "items": [
     {
-      "id": "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9",
-      "brand_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+      "id": "77fdcca5-acd5-4667-8663-58f7120e4702",
+      "brand_id": "491ac858-c663-4b2a-a28e-59c6e592f09c",
       "brand_name": "Cairo Threads",
       "name": "Slim Jeans",
       "cover_image": "https://cdn.example.com/slim-jeans/front.png",
@@ -39,12 +39,12 @@ Example response (200):
       "is_active": true,
       "hidden_by_admin": true,
       "hidden_reason": "Photos contain another brand's logo",
-      "created_at": "2026-01-15T10:08:00.123456Z",
-      "updated_at": "2026-01-15T10:14:00.123456Z"
+      "created_at": "2026-01-15T10:00:00.123456Z",
+      "updated_at": "2026-01-20T16:30:00.654321Z"
     },
     {
-      "id": "23a7711a-8133-4876-b7eb-dcd9e87a1613",
-      "brand_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+      "id": "ce34ed97-c01a-43f3-ab03-7fe1e3945105",
+      "brand_id": "491ac858-c663-4b2a-a28e-59c6e592f09c",
       "brand_name": "Cairo Threads",
       "name": "Black Hoodie",
       "cover_image": "https://cdn.example.com/black-hoodie/model.png",
@@ -56,8 +56,8 @@ Example response (200):
       "is_active": true,
       "hidden_by_admin": false,
       "hidden_reason": null,
-      "created_at": "2026-01-15T10:07:00.123456Z",
-      "updated_at": "2026-01-15T10:09:00.123456Z"
+      "created_at": "2026-01-15T10:00:00.123456Z",
+      "updated_at": "2026-01-20T16:30:00.654321Z"
     }
   ],
   "total": 2,

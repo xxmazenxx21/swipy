@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from typing import Any
 
@@ -6,7 +7,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RefreshToken
+from app.models import RefreshToken, User
 from tests.helpers import COVER, Headers, admin, open_shop, signup
 
 LOGIN = {"email": "user1@example.com", "password": "secret123"}
@@ -288,6 +289,54 @@ async def test_suspending_a_user_suspends_their_brand(
 
     await patch(client, f"/brands/{shop.brand_id}/status", {"is_active": True}, admin_headers)
     assert (await client.get(f"/brands/{shop.brand_id}")).status_code == 200
+
+
+async def test_brand_stays_suspended_while_its_owner_is(
+    client: AsyncClient, admin_headers: Headers
+) -> None:
+    shop = await open_shop(client)
+    user = (await client.get("/auth/me", headers=shop.headers)).json()
+    user_path, brand_path = f"/users/{user['id']}/status", f"/brands/{shop.brand_id}/status"
+    await patch(client, user_path, {"is_active": False, "reason": "Fraud"}, admin_headers)
+
+    response = await client.patch(
+        f"/admin{brand_path}", json={"is_active": True}, headers=admin_headers
+    )
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Reactivate the owner account first"}
+    brand = (await client.get("/admin/brands", headers=admin_headers)).json()["items"][0]
+    assert (brand["is_active"], brand["suspension_reason"]) == (False, "Fraud")
+
+    # Suspending is still allowed, for example to change the reason.
+    body = {"is_active": False, "reason": "Fake products"}
+    brand = await patch(client, brand_path, body, admin_headers)
+    assert brand["suspension_reason"] == "Fake products"
+
+    await patch(client, user_path, {"is_active": True}, admin_headers)
+    brand = await patch(client, brand_path, {"is_active": True}, admin_headers)
+    assert (brand["is_active"], brand["suspension_reason"]) == (True, None)
+
+
+async def test_brand_reactivation_waits_for_owner_suspension(
+    client: AsyncClient, db: AsyncSession, admin_headers: Headers
+) -> None:
+    shop = await open_shop(client)
+    user_id = uuid.UUID((await client.get("/auth/me", headers=shop.headers)).json()["id"])
+
+    # The owner is being suspended, but that is not committed yet.
+    owner = await db.scalar(select(User).where(User.id == user_id).with_for_update())
+    assert owner is not None
+    owner.is_active = False
+    await db.flush()
+    url = f"/admin/brands/{shop.brand_id}/status"
+    request = asyncio.create_task(
+        client.patch(url, json={"is_active": True}, headers=admin_headers)
+    )
+    finished, _ = await asyncio.wait([request], timeout=0.5)
+    assert not finished, "reactivating a brand must wait for the owner's lock"
+
+    await db.commit()
+    assert_error(await request, 422, "Reactivate the owner account first")
 
 
 async def test_suspending_a_brand_does_not_suspend_its_owner(

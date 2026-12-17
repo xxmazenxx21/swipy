@@ -7,24 +7,25 @@ replaces the JSON under the matching "Example ...:" line of a docs file, and the
 around it is left alone. To document a new endpoint: write its docs file with empty
 "Example ...:" lines, add its call to the scenario, and run this script.
 
-Ids, timestamps and tokens are replaced with stable values, so that running the script
-again only changes what really changed in the API.
+Ids, timestamps and tokens are fixed and do not depend on the other examples, so running
+the script again only changes the files whose endpoints really changed.
 """
 
 import asyncio
+import hashlib
 import json
-import random
 import re
 import sys
 import uuid
-from datetime import UTC, datetime, timedelta
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from httpx import ASGITransport, AsyncClient, Response
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.database import get_db
+from app.core.database import Base, get_db
 from app.main import app
 from app.modules.users import service as users_service
 from app.modules.users.models import Role
@@ -34,6 +35,8 @@ from tests.database import open_test_engine
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CDN = "https://cdn.example.com"
 REQUEST = "Example request body:"
+CREATED_AT = "2026-01-15T10:00:00.123456Z"
+UPDATED_AT = "2026-01-20T16:30:00.654321Z"  # only for rows that were edited
 
 # An "Example ...:" line, then its JSON up to the next blank line.
 EXAMPLE = re.compile(r"^(Example [^\n]*:)\n((?:[^\n]+\n)*)", re.MULTILINE)
@@ -252,28 +255,37 @@ async def run_scenario(api: Recorder, sessions: async_sessionmaker[AsyncSession]
     await call("PATCH", path, body, token=admin, doc=doc)
 
 
-def stabilize(examples: Examples) -> Examples:
-    """Replace ids, timestamps and tokens with values that do not change between runs."""
-    rendered = json.dumps(list(examples.values()), ensure_ascii=False)
+def use_fixed_ids() -> None:
+    """Derive each new row's id from what the row is, such as "users" + its email."""
+    seen: Counter[str] = Counter()
 
-    uuids = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-    generator = random.Random(0)
-    stable = {
-        value: str(uuid.UUID(int=generator.getrandbits(128), version=4))
-        for value in dict.fromkeys(uuids.findall(rendered))
-    }
-    rendered = uuids.sub(lambda match: stable[match[0]], rendered)
+    @event.listens_for(Base, "before_insert", propagate=True)
+    def set_id(_mapper: Any, _connection: Any, row: Any) -> None:
+        if row.id is not None:
+            return
+        fields = ("email", "brand_id", "product_id", "name", "url", "size", "color")
+        values = [str(getattr(row, field)) for field in fields if hasattr(row, field)]
+        key = "|".join([row.__tablename__, *values])
+        seen[key] += 1  # the same row again, after it was deleted, gets another id
+        digest = hashlib.sha256(f"{key}|{seen[key]}".encode()).digest()
+        row.id = uuid.UUID(bytes=digest[:16], version=4)
 
-    timestamps = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
-    start = datetime(2026, 1, 15, 10, 0, 0, 123456, tzinfo=UTC)
-    stable = {
-        value: (start + timedelta(minutes=n)).isoformat().replace("+00:00", "Z")
-        for n, value in enumerate(sorted(set(timestamps.findall(rendered))))
-    }
-    rendered = timestamps.sub(lambda match: stable[match[0]], rendered)
 
-    rendered = re.sub(r"(eyJ[\w-]{17})[\w-]*\.[\w-]+\.[\w-]+", r"\1...", rendered)
-    return dict(zip(examples, json.loads(rendered), strict=True))
+def stabilize(value: Any) -> Any:
+    """Replace timestamps and tokens with fixed values."""
+    if isinstance(value, list):
+        return [stabilize(item) for item in value]
+    if isinstance(value, dict):
+        fixed = {key: stabilize(item) for key, item in value.items()}
+        if "created_at" in value:
+            fixed["created_at"] = CREATED_AT
+        if "updated_at" in value:
+            edited = value["updated_at"] != value.get("created_at")
+            fixed["updated_at"] = UPDATED_AT if edited else CREATED_AT
+        return fixed
+    if isinstance(value, str):
+        return re.sub(r"^(eyJ[\w-]{17})[\w-]*\.[\w-]+\.[\w-]+$", r"\1...", value)
+    return value
 
 
 def write_examples(examples: Examples) -> None:
@@ -296,6 +308,7 @@ def write_examples(examples: Examples) -> None:
 
 
 async def main() -> None:
+    use_fixed_ids()
     async with open_test_engine() as engine:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -309,7 +322,7 @@ async def main() -> None:
         ) as client:
             api = Recorder(client)
             await run_scenario(api, sessions)
-    write_examples(stabilize(api.examples))
+    write_examples({key: stabilize(value) for key, value in api.examples.items()})
     print(f"Refreshed {len(api.examples)} examples in {DOCS}")
 
 

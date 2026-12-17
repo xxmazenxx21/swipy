@@ -28,7 +28,7 @@ RESPONSE
 
 Example response (200):
 {
-  "id": "eb1167b3-67a9-4378-bc65-c1e582e2e662",
+  "id": "5aefbf9e-5f7a-49f6-917b-ddbd960fcd47",
   "email": "owner@cairothreads.com",
   "name": "Omar Hassan",
   "phone": "+201112345678",
@@ -38,11 +38,11 @@ Example response (200):
   "longitude": null,
   "role": "brand",
   "is_active": false,
-  "created_at": "2026-01-15T10:01:00.123456Z",
-  "updated_at": "2026-01-15T10:15:00.123456Z",
+  "created_at": "2026-01-15T10:00:00.123456Z",
+  "updated_at": "2026-01-20T16:30:00.654321Z",
   "suspension_reason": "Repeated fraud reports",
   "brand": {
-    "id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455",
+    "id": "491ac858-c663-4b2a-a28e-59c6e592f09c",
     "name": "Cairo Threads",
     "is_active": false,
     "suspension_reason": "Repeated fraud reports"
@@ -70,8 +70,8 @@ NOTES
   - The user does not see the reason. Login only says "Account is inactive".
   - Suspending a user who has a brand also suspends the brand, with the same reason. This replaces
     the reason of a brand that was already suspended.
-  - Reactivating the user does NOT reactivate the brand. To do that, also call
-    PATCH /admin/brands/{brand_id}/status.
+  - Reactivating the user does NOT reactivate the brand. To do that, call
+    PATCH /admin/brands/{brand_id}/status afterwards. Before the user is reactivated, it is a 422.
   - "brand" in the response shows the brand's status after the change. If the user is active and
     brand.is_active is false, offer a "Reactivate brand too" button. "brand" is null for users
     without a brand.

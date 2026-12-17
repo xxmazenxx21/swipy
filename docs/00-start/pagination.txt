@@ -26,7 +26,7 @@ Example response (200):
 {
   "items": [
     {
-      "id": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+      "id": "1b6bb96f-7fd7-4454-90dc-91d43641853b",
       "name": "Nile Wear",
       "description": null,
       "logo_url": null,
